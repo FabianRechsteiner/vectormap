@@ -14,7 +14,7 @@ button:disabled { cursor: wait; opacity: .65; }
 .vm-skip:focus { transform: translateY(0); }
 .vm-header { position: sticky; top: 0; z-index: 20; background: var(--vm-surface); border-bottom: 1px solid var(--vm-line); }
 .vm-header-inner { min-height: 76px; display: flex; align-items: center; gap: clamp(.75rem, 2vw, 2rem); }
-.vm-brand { flex-shrink: 0; display: inline-flex; align-items: center; border-radius: 4px; }
+.vm-brand { flex-shrink: 0; display: inline-flex; align-items: center; border-radius: 4px; padding: 4px 7px; }
 .vm-brand img { display: block; width: 150px; height: auto; }
 :root[data-theme="dark"] .vm-brand { background: #f7f9f8; padding: 4px 7px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .vm-brand { background: #f7f9f8; padding: 4px 7px; } }
