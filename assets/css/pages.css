@@ -52,3 +52,15 @@ html { scroll-padding-top: 6rem; }
 }
 @media (max-width: 700px) { .brand-logo { width: 110px; } .header-inner { min-height: 68px; gap: .3rem; } .page-actions { gap: .25rem; } .page-button { padding-inline: .55rem; font-size: .85rem; } .hero-grid { grid-template-columns: 1fr; } .hero--compact .hero-title { font-size: clamp(2.7rem, 11vw, 4rem); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+
+.licenses-page .license-hero { background: var(--vm-bg); border: 0; }
+.licenses-page .license-hero .hero-grid { align-items: center; }
+.licenses-page .license-hero .hero-title { max-width: none; }
+.licenses-page .license-intro { max-width: 34rem; }
+.license-jumps { display: grid; padding-bottom: clamp(2rem, 4vw, 4rem); }
+.license-jumps a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.3rem 0; border-top: 1px solid var(--vm-line); color: var(--vm-ink); font: 600 clamp(1.3rem, 2.5vw, 2rem)/1.2 var(--vm-display); text-decoration: none; }
+.license-jumps a:last-child { border-bottom: 1px solid var(--vm-line); }
+.license-jumps a span { color: var(--vm-accent); }
+.license-jumps a:hover { color: var(--vm-accent); }
+.license-copy { margin-top: 1rem; }
+#copy-status:not(:empty) { margin-top: .75rem; }

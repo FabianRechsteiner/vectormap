@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="../assets/css/header.css">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
-<body>
+<body class="licenses-page">
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <header class="site-header">
     <div class="site-container header-inner">
@@ -41,25 +41,25 @@
   </header>
 
   <main id="main">
-    <section class="hero hero--compact">
+    <section class="hero hero--compact license-hero">
       <div class="site-container hero-grid">
         <div class="reveal">
           <p class="eyebrow">Lizenzen &amp; Quellen</p>
-          <h1 class="hero-title">Transparenz für Code und Daten.</h1>
-          <p class="hero-lead">Hier findest du Lizenztexte, Attribution und die kantonalen Bedingungen für die AV-Daten.</p>
+          <h1 class="hero-title">Offen nutzen.<br>Quellen nennen.</h1>
         </div>
-        <div class="hero-card reveal" style="--delay: 0.1s">
-          <ul>
-            <li><strong>Code:</strong> BSD 3-Clause</li>
-            <li><strong>Daten:</strong> Kantonale Nutzungsbedingungen</li>
-            <li><strong>Quelle:</strong> geodienste.ch</li>
-            <li><strong>Attribution:</strong> Vorlage zum Kopieren</li>
-          </ul>
+        <div class="license-intro">
+          <p class="hero-lead">Vectormap verbindet offenen Code mit Geodaten der amtlichen Vermessung. Hier findest du die jeweiligen Bedingungen und Quellenangaben für deine Anwendung.</p>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <nav class="site-container license-jumps" aria-label="Themen auf dieser Seite">
+      <a href="#code">Code und Website <span aria-hidden="true">↓</span></a>
+      <a href="#data">Geodaten und Nutzungsbedingungen <span aria-hidden="true">↓</span></a>
+      <a href="#attribution">Quellenangabe <span aria-hidden="true">↓</span></a>
+    </nav>
+
+    <section class="section" id="code">
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Code &amp; Website</h2>
@@ -81,12 +81,14 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="attribution">
       <div class="site-container">
         <div class="callout">
           <h3>Attributionsvorlage</h3>
           <p>Kopiere die Vorlage in Kartenhinweise oder Projektdokumentationen.</p>
-          <pre class="code-block"><code>Quelle: Amtliche Vermessung (AV) - kantonale Geoinformationsstellen, bezogen via geodienste.ch. Verarbeitung/PMTiles: vectormap.ch.</code></pre>
+          <pre class="code-block"><code id="attribution-text">Quelle: Amtliche Vermessung (AV) - kantonale Geoinformationsstellen, bezogen via geodienste.ch. Verarbeitung/PMTiles: vectormap.ch.</code></pre>
+          <button class="page-button page-button--primary license-copy" id="copy-attribution" type="button">Quellenangabe kopieren</button>
+          <p id="copy-status" role="status"></p>
         </div>
       </div>
     </section>
@@ -110,7 +112,7 @@
     <section class="section">
       <div class="site-container">
         <div class="section-heading">
-          <h2 class="section-title">Kantonale Nutzungsbedingungen</h2>
+          <h2 class="section-title" id="data">Kantonale Nutzungsbedingungen</h2>
           <p class="section-lead">Links zu den kantonalen Bedingungen und der opendata.swiss Hinweis je Kanton.</p>
         </div>
         <div class="table-wrapper">
@@ -245,6 +247,7 @@
     </div>
   </footer>
   <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/license-page.js"></script>
   <script src="../assets/js/pwa-register.js"></script>
 </body>
 </html>

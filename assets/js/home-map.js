@@ -5,12 +5,61 @@
   const activate = document.getElementById("home-map-activate");
   const mapLink = document.getElementById("home-map-link");
   const headerLink = document.getElementById("header-map-link");
+  const placeLabel = document.getElementById("home-map-place");
+  const previewStatus = document.getElementById("style-map-status");
+  const previewButtons = [...document.querySelectorAll("[data-preview-style]")];
+  const places = [
+    { name: "Winterthur", center: [8.7241, 47.4987] },
+    { name: "Zürich", center: [8.5417, 47.3728] },
+    { name: "Bern", center: [7.4474, 46.948] },
+    { name: "Thun", center: [7.628, 46.758] },
+    { name: "Basel", center: [7.5896, 47.5584] },
+    { name: "Lugano", center: [8.9511, 46.0037] }
+  ];
+  const place = places[Math.floor(Math.random() * places.length)];
+  placeLabel.textContent = `Kartenblick: ${place.name}`;
   const styles = {
     light: "styles/ch.vectormap.lightbasemap.json",
     gta: "styles/ch.vectormap.gta.json"
   };
   let map;
   let currentStyle = "light";
+  let previewMap;
+  let previewStyle = "light";
+  const setPreviewStatus = (message) => { previewStatus.textContent = message; previewStatus.hidden = !message; };
+  const initPreview = async () => {
+    try {
+      previewMap = await base.createMap({ container: "style-map", styleUrl: styles.light, center: place.center, zoom: 14,
+        controls: { navigation: false, fullscreen: false, geolocate: false, search: false } });
+      if (!previewMap) throw new Error("Preview unavailable");
+      previewMap.scrollZoom.disable();
+      previewMap.dragPan.disable();
+      previewMap.touchZoomRotate.disable();
+      previewMap.doubleClickZoom.disable();
+      previewButtons.forEach((button) => { button.disabled = false; });
+      setPreviewStatus("");
+    } catch (error) {
+      console.error("Kartenvorschau nicht verfügbar", error);
+      setPreviewStatus("Kartenvorschau nicht verfügbar. Die Kartenstile findest du über den Link nebenan.");
+    }
+  };
+  previewButtons.forEach((button) => button.addEventListener("click", async () => {
+    const name = button.dataset.previewStyle;
+    if (!previewMap || !styles[name] || name === previewStyle) return;
+    previewButtons.forEach((item) => { item.disabled = true; });
+    setPreviewStatus("Kartenstil wird geladen …");
+    try {
+      const style = await base.loadStyle(styles[name]);
+      if (!style) throw new Error("Style unavailable");
+      previewMap.setStyle(style, { diff: false });
+      previewStyle = name;
+      previewButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+      setPreviewStatus("");
+    } catch (error) {
+      console.error(error);
+      setPreviewStatus("Kartenstil konnte nicht geladen werden. Bitte erneut versuchen.");
+    } finally { previewButtons.forEach((item) => { item.disabled = false; }); }
+  }));
   const setStatus = (message) => {
     status.textContent = message;
     status.hidden = !message;
@@ -62,11 +111,12 @@
       map = await base.createMap({
         container: "home-map",
         styleUrl: styles.light,
-        center: [8.7241, 47.4987],
+        center: place.center,
         zoom: 15,
         controls: { navigation: true, fullscreen: false, geolocate: false, search: true }
       });
       if (!map) throw new Error("Map unavailable");
+      initPreview();
       setInteraction(false);
       window.vectormapSearchConfig = {
         map,
@@ -103,6 +153,7 @@
     } catch (error) {
       console.error(error);
       setStatus("Die Karte konnte nicht geladen werden. Öffne die Hauptkarte oder versuche es später erneut.");
+      setPreviewStatus("Kartenvorschau nicht verfügbar. Die Kartenstile findest du über den Link nebenan.");
     }
   };
   if ("requestIdleCallback" in window) window.requestIdleCallback(init, { timeout: 1000 });

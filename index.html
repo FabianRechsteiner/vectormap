@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/css/home.css?v=11">
+  <link rel="stylesheet" href="assets/css/home.css?v=15">
   <link rel="stylesheet" href="assets/css/header.css">
 </head>
 <body>
@@ -49,15 +49,16 @@
         <div class="vm-hero-panel">
           <p class="vm-eyebrow">Open Source · Schweizer Geodaten</p>
           <h1 id="hero-title">Karten.<span>Neu gedacht.</span></h1>
-          <p>Offene Schweizer Geodaten. Frei gestaltbar, unabhängig und bereit für deine Ideen.</p>
+          <p>Schweizer Geodaten für Karten, die du selbst gestaltest.</p>
           <div class="vm-hero-buttons">
             <a class="vm-btn vm-btn-primary" id="home-map-link" href="maps/map/">Karte entdecken <span aria-hidden="true">↗</span></a>
-            <a class="vm-btn vm-btn-secondary" href="dataset/">Zu den Daten <span aria-hidden="true">→</span></a>
+            <a class="vm-btn vm-btn-secondary" href="#styles-title">So funktioniert es</a>
           </div>
         </div>
       </div>
       <div class="vm-map-stage">
         <div class="vm-map" id="home-map" role="region" aria-label="Interaktive Vectormap-Karte"></div>
+        <p class="vm-place" id="home-map-place" aria-live="polite"></p>
         <p class="vm-map-status" id="home-map-status" role="status">Karte wird geladen …</p>
         <div class="vm-map-tools">
           <button class="vm-btn vm-btn-secondary" id="home-map-activate" type="button" aria-pressed="false" disabled>Karte bedienen</button>
@@ -72,26 +73,13 @@
     <div class="vm-tech" aria-label="Grundlagen">
       <ul class="vm-wrap"><li>Offene Geodaten</li><li>PMTiles</li><li>MapLibre GL JS</li><li>Amtliche Vermessung</li></ul>
     </div>
-    <section class="vm-section vm-wrap" aria-labelledby="styles-title">
-      <div class="vm-section-heading">
-        <div><h2 id="styles-title">Eine Datengrundlage. Viele Perspektiven.</h2><p>Entdecke die Schweiz in unterschiedlichen Kartenstilen.</p></div>
-        <a class="vm-link" href="styles/">Alle Kartenstile →</a>
-      </div>
-      <div class="vm-grid-two">
-        <article class="vm-card">
-          <div class="vm-style-preview">
-            <iframe src="maps/base/?preview=1" title="Vorschau Light Base Map" loading="lazy" tabindex="-1"></iframe>
-            <a href="maps/map/" aria-label="Light Base Map in der Hauptkarte öffnen"></a>
-          </div>
-          <div class="vm-card-content"><h3>Light Base Map</h3><p>Klar, präzise und vielseitig. Eine helle Basiskarte mit AV-Daten in grossen Massstäben.</p><div class="vm-card-links"><a class="vm-link" href="maps/map/">Karte öffnen ↗</a><a class="vm-link" href="styles/ch.vectormap.lightbasemap.json">Style-JSON →</a></div></div>
-        </article>
-        <article class="vm-card">
-          <div class="vm-style-preview">
-            <iframe src="maps/base/?style=gta&amp;preview=1" title="Vorschau GTA" loading="lazy" tabindex="-1"></iframe>
-            <a href="maps/map/?style=gta" aria-label="GTA in der Hauptkarte öffnen"></a>
-          </div>
-          <div class="vm-card-content"><h3>GTA</h3><p>Kreativ und eigenständig. Türkisblaue Gewässer und sandfarbene Strassen in einem GTA-inspirierten Kartenstil.</p><div class="vm-card-links"><a class="vm-link" href="maps/map/?style=gta">Karte öffnen ↗</a><a class="vm-link" href="styles/ch.vectormap.gta.json">Style-JSON →</a></div></div>
-        </article>
+    <section class="vm-section vm-wrap vm-style-story" aria-labelledby="styles-title">
+      <div class="vm-style-copy"><p class="vm-eyebrow">Eine Karte, viele Möglichkeiten</p><h2 id="styles-title">Deine Karte.<br>Dein Stil.</h2><p>Ein Ort, zwei Perspektiven. Wechsle den Kartenstil und entdecke, wie sich dieselben Geodaten anders darstellen lassen.</p><a class="vm-link" href="styles/">Alle Kartenstile entdecken</a></div>
+      <div class="vm-style-stage">
+        <div id="style-map" class="vm-style-map" role="region" aria-label="Kartenvorschau zum Stilwechsel"></div>
+        <p id="style-map-status" class="vm-style-status" role="status">Kartenvorschau wird geladen …</p>
+        <div class="vm-style-switch vm-style-preview-switch" role="group" aria-label="Vorschaustil wählen"><button type="button" data-preview-style="light" aria-pressed="true" disabled>Light Base Map</button><button type="button" data-preview-style="gta" aria-pressed="false" disabled>GTA</button></div>
+        <noscript><p class="vm-style-status">Für die Kartenvorschau wird JavaScript benötigt. <a href="styles/">Kartenstile ansehen</a></p></noscript>
       </div>
     </section>
     <section class="vm-section vm-wrap" aria-labelledby="data-title">

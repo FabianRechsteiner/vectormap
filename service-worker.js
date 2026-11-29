@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v14";
+const CACHE_VERSION = "vectormap-v15";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -33,10 +33,11 @@ const PRECACHE_URLS = [
   "./assets/css/pages.css",
   "./assets/css/header.css",
   "./assets/css/map-ui.css",
-  "./assets/css/home.css?v=11",
+  "./assets/css/home.css?v=15",
   "./assets/js/theme.js",
   "./assets/js/navigation.js",
   "./assets/js/home-map.js",
+  "./assets/js/license-page.js",
   "./assets/images/logo_vectormap_transparent.png",
   "./assets/css/maplibre-gl-compare.css",
   "./styles/ch.vectormap.lightbasemap.json",
