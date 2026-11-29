@@ -1,0 +1,7 @@
+/* Map controls retain MapLibre's high-contrast icons and familiar positions. */
+body { background: #e7f2ee; }
+.maplibregl-map .maplibregl-ctrl-group { border-radius: 8px; box-shadow: 0 6px 20px #102c2730; overflow: hidden; }
+.maplibregl-map .maplibregl-ctrl-group button:focus-visible { outline: 3px solid #14695e; outline-offset: -3px; }
+.maplibregl-map .maplibregl-ctrl-group button:hover { background-color: #e7f2ee; }
+.maplibregl-map .maplibregl-ctrl-attrib { border-radius: 8px 0 0 0; }
+@media (prefers-reduced-motion: reduce) { .maplibregl-map * { scroll-behavior: auto !important; } }

@@ -7,11 +7,11 @@ The site is a static website. Existing paths are retained during the redesign.
 | `/` | Introduction, live map and entry points | Petrol homepage |
 | `/dataset/` | AV coverage, PMTiles and searchable `av.json` layers | Shared editorial design |
 | `/maps/` | Main map, module overview and examples | Shared editorial design |
-| `/styles/` | Style documentation and previews | Existing design; future migration |
-| `/about/`, `/licenses/` | Project and source information | Existing design; future migration |
-| `/maps/map/` | Complete interactive map | Application UI; review separately |
-| `/maps/base/`, `/maps/basemaps/`, `/maps/search/`, `/maps/compare/` | Focused map examples | Application UI; retain functionality |
-| `/offline.html` | Offline fallback | Existing design; future migration |
+| `/styles/` | Style documentation and previews | Shared editorial design |
+| `/about/`, `/licenses/` | Project and source information | Shared editorial design |
+| `/maps/map/` | Complete interactive map | Shared map control styling |
+| `/maps/base/`, `/maps/basemaps/`, `/maps/search/`, `/maps/compare/` | Focused map examples | Shared map control styling |
+| `/offline.html` | Offline fallback | Shared design tokens |
 
 ## Shared design
 
