@@ -163,14 +163,14 @@ button:disabled { cursor: wait; opacity: .65; }
 .vm-grid-three .vm-card { padding: 1.5rem 0; border: 0; border-top: 1px solid var(--vm-line); border-radius: 0; background: transparent; }
 .vm-grid-three .vm-card:hover { transform: none; box-shadow: none; }
 /* The left edge follows the logo's approximately 1:2 horizontal-to-vertical slope. */
-@media (min-width: 801px) {
+@media (min-width: 1201px) {
   .vm-hero { --vm-hero-height: max(36rem, min(760px, 85svh)); grid-template-columns: minmax(0, 35%) minmax(0, 65%); min-height: var(--vm-hero-height); }
   .vm-hero h1 { font-size: clamp(2.5rem, 4vw, 4rem); }
   .vm-hero .vm-eyebrow { font-size: .7rem; letter-spacing: .09em; }
-  .vm-map-stage { margin-left: calc(15vw - var(--vm-hero-height) / 2 - 16px); clip-path: polygon(0 0, 100% 0, 100% 100%, calc(var(--vm-hero-height) / 2) 100%); }
+  .vm-map-stage { margin-left: calc(15vw - var(--vm-hero-height) / 4 - 16px); clip-path: polygon(0 0, 100% 0, 100% 100%, calc(var(--vm-hero-height) / 2) 100%); }
   .vm-map-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--vm-accent); clip-path: polygon(0 0, 32px 0, calc(var(--vm-hero-height) / 2 + 32px) 100%, calc(var(--vm-hero-height) / 2) 100%); }
 }
-@media (max-width: 800px) {
+@media (max-width: 1200px) {
   .vm-hero { display: flex; flex-direction: column; min-height: 0; }
   .vm-hero-content { min-height: 0; padding: 3.5rem var(--vm-gutter); }
   .vm-hero-panel { max-width: none; padding: 0; }
@@ -185,3 +185,19 @@ button:disabled { cursor: wait; opacity: .65; }
 .vm-hero .vm-hero-content { align-items: flex-start; padding-block: clamp(3rem, 5vw, 4.5rem); }
 .vm-hero .vm-eyebrow { font-size: .7rem; line-height: 1.6; letter-spacing: .13em; }
 .vm-hero h1 { font-size: clamp(2.25rem, 3.5vw, 3.5rem); line-height: 1.08; letter-spacing: -.04em; margin: .8rem 0 1rem; }
+
+@media (min-width: 1201px) {
+  .vm-hero { container-type: inline-size; }
+  .vm-hero .vm-hero-content {
+    --vm-hero-inset: max(var(--vm-gutter), calc((100cqw - var(--vm-width)) / 2 + var(--vm-gutter)));
+    --vm-hero-top: clamp(3rem, 5vw, 4.5rem);
+    width: 100cqw;
+    max-width: none;
+    margin: 0;
+    padding: var(--vm-hero-top) 0 var(--vm-hero-top) var(--vm-hero-inset);
+  }
+  .vm-hero-panel {
+    width: min(38rem, max(0px, calc(50cqw - var(--vm-hero-height) / 4 - 16px + var(--vm-hero-top) / 2 - var(--vm-hero-inset) - 24px)));
+    overflow-wrap: anywhere;
+  }
+}
