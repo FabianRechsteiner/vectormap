@@ -13,7 +13,7 @@
   <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
-  <link rel="stylesheet" href="../assets/css/pages.css?v=25">
+  <link rel="stylesheet" href="../assets/css/pages.css?v=27">
   <link rel="stylesheet" href="../assets/css/header.css?v=25">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
@@ -44,8 +44,8 @@
     <section class="hero hero--compact">
       <div class="site-container reveal">
         <p class="eyebrow">Karten</p>
-        <h1 class="hero-title">Karten entdecken. Möglichkeiten erkunden.</h1>
-        <p class="hero-lead">Die Hauptkarte bündelt alle Funktionen. Die Modulbeispiele zeigen einzelne Bausteine schlank und nachvollziehbar.</p>
+        <h1 class="hero-title">Karten und Beispiele.</h1>
+        <p class="hero-lead">Entdecke die Hauptkarte oder probiere einzelne Funktionen aus.</p>
         <div class="page-jump"><a class="page-button page-button--primary" href="map/">Hauptkarte öffnen ↗</a><a class="page-button" href="#examples">Modulbeispiele ↓</a></div>
       </div>
     </section>
@@ -54,7 +54,6 @@
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Hauptkarte</h2>
-          <p class="section-lead">Alle Vectormap-Funktionen in einer Karte.</p>
         </div>
         <article class="example-card example-card--featured">
           <div class="example-preview example-preview--large">
@@ -62,12 +61,15 @@
           </div>
           <div class="example-content">
             <h3 class="card-title">Vectormap Hauptkarte</h3>
-            <p class="card-text">Einzelkarte mit Suche, Basemap-Auswahl, Standort, Vollbild und Vergleichsmodus.</p>
+            <p class="card-text">Mit Suche, Kartenauswahl, Standort und Vergleich.</p>
+            <p><a class="card-link" href="map/">Hauptkarte öffnen</a></p>
+            <details class="example-details"><summary>Technische Angaben</summary>
             <ul class="example-meta">
               <li><strong>URL:</strong> <a href="map/" target="_blank" rel="noopener">maps/map/</a></li>
               <li><strong>Module:</strong> base-map.js + url-state.js + fullscreen-control.js + navigation-control.js + geolocate-control.js + basemap-control.js + share-control.js + search-map.js + compare-map.js</li>
               <li><strong>Styles:</strong> <a href="../styles/ch.vectormap.lightbasemap.json" target="_blank" rel="noopener">ch.vectormap.lightbasemap.json</a> / <a href="https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json" target="_blank" rel="noopener">ch.swisstopo.lightbasemap.json</a></li>
             </ul>
+            </details>
           </div>
         </article>
       </div>
@@ -77,7 +79,6 @@
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Modulübersicht</h2>
-          <p class="section-lead">Alle Bausteine auf einen Blick.</p>
         </div>
         <div class="module-list" role="list">
           <div class="module-list-row" role="listitem">
@@ -133,7 +134,7 @@
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title" id="examples">Modulbeispiele</h2>
-          <p class="section-lead">Fokussierte Beispiele statt überladene Demos.</p>
+          <p class="section-lead">Jedes Beispiel zeigt eine Funktion.</p>
         </div>
         <div class="example-grid map-card-grid stagger">
           <article class="example-card">
@@ -143,10 +144,11 @@
             <div class="example-content">
               <h3 class="card-title">Basiskarte</h3>
               <p class="card-text">Basiskarte mit Zoom/Navigation und Vollbild.</p>
-              <ul class="example-meta">
+              <p><a class="card-link" href="base/">Beispiel öffnen</a></p>
+              <details class="example-details"><summary>Link und Module</summary><ul class="example-meta">
                 <li><strong>URL:</strong> <a href="base/" target="_blank" rel="noopener">maps/base/</a></li>
                 <li><strong>Module:</strong> base-map.js + fullscreen-control.js + navigation-control.js</li>
-              </ul>
+              </ul></details>
             </div>
           </article>
 
@@ -157,10 +159,11 @@
             <div class="example-content">
               <h3 class="card-title">Basemap-Auswahl</h3>
               <p class="card-text">Basiskarte mit Basemap-Wechsel.</p>
-              <ul class="example-meta">
+              <p><a class="card-link" href="basemaps/">Beispiel öffnen</a></p>
+              <details class="example-details"><summary>Link und Module</summary><ul class="example-meta">
                 <li><strong>URL:</strong> <a href="basemaps/" target="_blank" rel="noopener">maps/basemaps/</a></li>
                 <li><strong>Module:</strong> base-map.js + basemap-control.js</li>
-              </ul>
+              </ul></details>
             </div>
           </article>
 
@@ -171,10 +174,11 @@
             <div class="example-content">
               <h3 class="card-title">Suche</h3>
               <p class="card-text">Basiskarte mit swisstopo-Suche.</p>
-              <ul class="example-meta">
+              <p><a class="card-link" href="search/">Beispiel öffnen</a></p>
+              <details class="example-details"><summary>Link und Module</summary><ul class="example-meta">
                 <li><strong>URL:</strong> <a href="search/" target="_blank" rel="noopener">maps/search/</a></li>
                 <li><strong>Module:</strong> base-map.js + search-map.js</li>
-              </ul>
+              </ul></details>
             </div>
           </article>
 
@@ -185,10 +189,11 @@
             <div class="example-content">
               <h3 class="card-title">Style-Vergleich</h3>
               <p class="card-text">Vectormap und swisstopo im Vergleich.</p>
-              <ul class="example-meta">
+              <p><a class="card-link" href="compare/">Beispiel öffnen</a></p>
+              <details class="example-details"><summary>Link und Module</summary><ul class="example-meta">
                 <li><strong>URL:</strong> <a href="compare/" target="_blank" rel="noopener">maps/compare/</a></li>
                 <li><strong>Module:</strong> base-map.js + compare-map.js</li>
-              </ul>
+              </ul></details>
             </div>
           </article>
         </div>
@@ -199,7 +204,7 @@
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Einbindung</h2>
-          <p class="section-lead"><code>base-map.js</code> kommt zuerst. Danach folgen die gewünschten Controls in der Reihenfolge, in der sie innerhalb derselben MapLibre-Position erscheinen sollen. für ein einzelnes Modul lässt du die übrigen Script-Tags weg.</p>
+          <p class="section-lead">Lade zuerst <code>base-map.js</code>, danach die gewünschten Controls in ihrer Anzeigereihenfolge.</p>
         </div>
         <pre class="code-block"><code>&lt;div id="map" aria-label="Kartenansicht"&gt;&lt;/div&gt;
 

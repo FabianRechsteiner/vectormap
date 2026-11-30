@@ -13,7 +13,7 @@
   <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
-  <link rel="stylesheet" href="../assets/css/pages.css?v=25">
+  <link rel="stylesheet" href="../assets/css/pages.css?v=27">
   <link rel="stylesheet" href="../assets/css/header.css?v=25">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
@@ -42,21 +42,12 @@
 
   <main id="main">
     <section class="hero hero--compact">
-      <div class="site-container hero-grid">
+      <div class="site-container">
         <div class="reveal">
           <p class="eyebrow">Datensatz</p>
-          <h1 class="hero-title">Amtliche Vermessung als Vektorkacheln.</h1>
-          <p class="hero-lead">Die amtliche Vermessung (AV) ist die detaillierteste öffentlich verfügbare Geodatengrundlage der Schweiz. Sie enthält unter anderem Gebäude, Parzellen, Strassen, Gewässer und viele weitere Objekte.</p>
-          <p class="hero-lead">Vectormap stellt die AV als performante Vektordatensätze bereit, optimiert für grosse Massstäbe und moderne Webkarten. Zusätzlich sind Hausnummern sowie projektierte Gebäude und Liegenschaften verfügbar und darstellbar.</p>
+          <h1 class="hero-title">Amtliche Vermessung für deine Karte.</h1>
+          <p class="hero-lead">Gebäude, Grundstücke und weitere AV-Daten als Vektorkacheln für detaillierte Webkarten.</p>
           <div class="page-jump"><a class="page-button page-button--primary" href="#layer-documentation">Layer entdecken ↓</a><a class="page-button" href="#coverage">Datenverfügbarkeit ↓</a></div>
-        </div>
-        <div class="hero-card reveal" style="--delay: 0.1s">
-          <ul>
-            <li><strong>Aufbereitung:</strong> AV-Daten als PMTiles</li>
-            <li><strong>Massstäbe:</strong> Nur grosse Zoomstufen</li>
-            <li><strong>Nutzung:</strong> MapLibre, eigene Styles, volle Kontrolle</li>
-            <li><strong>Dokumentation:</strong> Layer-Übersicht aus av.json</li>
-          </ul>
         </div>
       </div>
     </section>
@@ -65,19 +56,17 @@
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Datenstand, Herkunft &amp; Aktualität</h2>
-          <p class="section-lead">AV-Daten von geodienste.ch, monatlich aktualisiert, inklusive Abdeckung und Download.</p>
+          <p class="section-lead">Die AV-Daten stammen von geodienste.ch und werden monatlich aktualisiert.</p>
         </div>
         <ul class="bullet-list">
           <li><strong>Datenquelle:</strong> AV-Daten von <a href="https://geodienste.ch" target="_blank" rel="noopener">geodienste.ch</a>, aktualisiert jeweils am 1. Tag des Monats.</li>
-          <li><strong>Download:</strong> <a href="https://vectormap.ch/pmtiles/av/av.pmtiles">av.pmtiles</a> (ganze Schweiz, aktuell knapp 2.3 GB)</li>
-          <li><strong>Standardquelle:</strong> av.pmtiles ist immer der aktuellste Stand.</li>
+          <li><strong>Download:</strong> <a href="https://vectormap.ch/pmtiles/av/av.pmtiles">av.pmtiles</a> (aktuellster Stand, rund 2.3 GB)</li>
           <li><strong>Historie:</strong> ältere Stände werden als eigene Dateien geführt, z. B. av_20260101.pmtiles.</li>
           <li><strong>Bezugsrahmen:</strong> Ausgangsdaten LV95, transformiert nach EPSG:4326 (PMTiles in EPSG:4326)</li>
           <li><strong>Ausgangsformat:</strong> GeoPackage</li>
           <li><strong>Kantone enthalten:</strong> AG, AI, AR, BE, BL, BS, FR, GE, GL, GR, SG, SH, SO, SZ, TG, TI, UR, VS, ZG, ZH</li>
           <li><strong>Aktuell nicht enthalten:</strong> JU, LU, NE, NW, OW, VD</li>
-          <li><strong>Offene Daten:</strong> Es werden ausschliesslich kostenlose, offene Geodaten von <a href="https://geodienste.ch" target="_blank" rel="noopener">geodienste.ch</a> verarbeitet.</li>
-          <li><strong>Einschränkungen:</strong> Kantone ohne freie AV-Daten können derzeit nicht als PMTiles bereitgestellt werden.</li>
+          <li><strong>Abdeckung:</strong> Kantone ohne frei verfügbare AV-Daten sind nicht enthalten.</li>
         </ul>
         <p class="section-lead">Die Karte zeigt, in welchen Kantonen offene AV-Daten verfügbar sind.</p>
         <div class="dataset-map-panel example-card">
@@ -103,22 +92,8 @@
     <section class="section">
       <div class="site-container">
         <div class="section-heading">
-          <h2 class="section-title">Warum nur grosse Massstäbe?</h2>
-          <p class="section-lead">Die AV ist extrem detailliert. Für kleine Massstäbe wäre sie weder sinnvoll noch performant.</p>
-        </div>
-        <div class="feature-grid stagger">
-          <article class="feature-card">
-            <h3 class="card-title">Hohe Detailtiefe</h3>
-            <p class="card-text">Die AV enthält sehr präzise Geometrien und Attribute. Diese Detailfülle entfaltet ihren Nutzen erst bei grossen Massstäben.</p>
-          </article>
-          <article class="feature-card">
-            <h3 class="card-title">Performance und Klarheit</h3>
-            <p class="card-text">Bei kleinen Massstäben würden die Daten Karten überladen und unnötig viele Ressourcen verbrauchen.</p>
-          </article>
-          <article class="feature-card">
-            <h3 class="card-title">Ergänzbar mit anderen Daten</h3>
-            <p class="card-text">Für Übersichtskarten können andere Datensätze kombiniert werden, ohne die AV zu überstrapazieren.</p>
-          </article>
+          <h2 class="section-title">Für detaillierte Karten</h2>
+          <p class="section-lead">Die AV-Daten eignen sich für grosse Massstäbe. Für Übersichtskarten lassen sie sich mit anderen Daten kombinieren.</p>
         </div>
       </div>
     </section>
@@ -127,32 +102,17 @@
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">PMTiles</h2>
-          <p class="section-lead">PMTiles bündeln Vektorkacheln in einer einzigen Datei. Das vereinfacht Hosting, Caching und Deployment.</p>
+          <p class="section-lead">PMTiles bündeln Vektorkacheln in einer Datei. MapLibre kann die benötigten Bereiche daraus laden.</p>
         </div>
-        <div class="feature-grid">
-          <div class="callout">
-            <h3>Warum PMTiles?</h3>
-            <p>Eine Datei statt tausender Requests. Ideal für statische Hosting-Umgebungen, schnelle Übertragung und reproduzierbare Deployments.</p>
-          </div>
-          <div class="callout">
-            <h3>Warum MapLibre?</h3>
-            <p>MapLibre ist offen, aktiv entwickelt und unterstützt moderne Styles. Damit bleibt die Darstellung unabhängig von proprietären Plattformen.</p>
-          </div>
-          <div class="callout">
-            <h3>PMTiles Viewer</h3>
-            <p>Im PMTiles Viewer kannst du die Daten direkt im Browser ansehen, inklusive Metadaten und Layer-Attribute.</p>
-            <p><a class="card-link" href="https://vectormap.ch/pmtiles/av/av.pmtiles" target="_blank" rel="noopener">PMTiles herunterladen (2.3 GB) <span>&rarr;</span></a></p>
-            <p><a class="card-link" href="https://pmtiles.io/#url=https%3A%2F%2Fvectormap.ch%2Fpmtiles%2Fav%2Fav.pmtiles&map=7.63/46.825/8.348" target="_blank" rel="noopener">PMTiles im Viewer öffnen <span>→</span></a></p>
-          </div>
-        </div>
+        <p><a class="card-link" href="https://pmtiles.io/#url=https%3A%2F%2Fvectormap.ch%2Fpmtiles%2Fav%2Fav.pmtiles&map=7.63/46.825/8.348" target="_blank" rel="noopener">PMTiles im Viewer öffnen</a></p>
       </div>
     </section>
 
     <section class="section">
       <div class="site-container">
         <div class="section-heading">
-          <h2 class="section-title" id="layer-documentation">av.json – interaktive Dokumentation</h2>
-          <p class="section-lead">Die folgende Übersicht wird direkt aus der Datei av.json generiert. Sie zeigt alle sichtbaren Layer, deren Zoomstufen und die enthaltenen Attribute.</p>
+          <h2 class="section-title" id="layer-documentation">Layer und Attribute</h2>
+          <p class="section-lead">Durchsuche die Layer, ihre Zoomstufen und Attribute.</p>
         </div>
         <div class="layer-tools">
           <div class="layer-search">

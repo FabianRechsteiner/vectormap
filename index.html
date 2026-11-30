@@ -73,7 +73,7 @@
       <ul class="vm-wrap"><li>Offene Geodaten</li><li>PMTiles</li><li>MapLibre GL JS</li><li>Amtliche Vermessung</li></ul>
     </div>
     <section class="vm-section vm-wrap vm-style-story" aria-labelledby="styles-title">
-      <div class="vm-style-copy"><p class="vm-eyebrow">Eine Karte, viele Möglichkeiten</p><h2 id="styles-title">Deine Karte.<br>Dein Stil.</h2><p>Ein Ort, zwei Perspektiven. Wechsle den Kartenstil und entdecke, wie sich dieselben Geodaten anders darstellen lassen.</p><a class="vm-link" href="styles/">Alle Kartenstile entdecken</a></div>
+      <div class="vm-style-copy"><p class="vm-eyebrow">Kartenstile</p><h2 id="styles-title">Deine Karte.<br>Dein Stil.</h2><p>Ein Ort, zwei Perspektiven. Wechsle den Stil und entdecke den Unterschied.</p><a class="vm-link" href="styles/">Alle Kartenstile entdecken</a></div>
       <div class="vm-style-stage">
         <div id="style-map" class="vm-style-map" role="region" aria-label="Kartenvorschau zum Stilwechsel"></div>
         <p id="style-map-status" class="vm-style-status" role="status">Kartenvorschau wird geladen …</p>
@@ -84,14 +84,14 @@
     <section class="vm-section vm-wrap" aria-labelledby="data-title">
       <div class="vm-section-heading"><div><p class="vm-eyebrow">Offene Daten</p><h2 id="data-title">Präzise Daten. Freie Gestaltung.</h2><p>Die amtliche Vermessung der Schweiz, aufbereitet als Vektorkacheln im PMTiles-Format.</p></div><a class="vm-link" href="dataset/">Datensatz entdecken →</a></div>
       <div class="vm-grid-three">
-        <article class="vm-card vm-card-content"><span class="vm-feature-num">01 / DATEN</span><h3>Amtliche Vermessung</h3><p>Entdecke die Datengrundlage, Layer, Attribute und technische Hinweise.</p><div class="vm-card-links"><a class="vm-link" href="dataset/">Zum Datensatz →</a></div></article>
-        <article class="vm-card vm-card-content"><span class="vm-feature-num">02 / FORMAT</span><h3>PMTiles</h3><p>Vektorkacheln in einer Datei, effizient über statisches Hosting bereitgestellt.</p><div class="vm-card-links"><a class="vm-link" href="dataset/">Technische Details →</a></div></article>
-        <article class="vm-card vm-card-content"><span class="vm-feature-num">03 / QUELLEN</span><h3>Nachvollziehbar</h3><p>Offene Geodaten mit dokumentierten Quellen, Attributionen und Lizenzbedingungen.</p><div class="vm-card-links"><a class="vm-link" href="licenses/">Lizenzen &amp; Quellen →</a></div></article>
+        <article class="vm-card vm-card-content"><h3>Datensatz</h3><p>Abdeckung, Layer und Attribute der amtlichen Vermessung.</p><div class="vm-card-links"><a class="vm-link" href="dataset/">Zum Datensatz →</a></div></article>
+        <article class="vm-card vm-card-content"><h3>PMTiles</h3><p>Vektorkacheln in einer Datei für deine Webkarte.</p><div class="vm-card-links"><a class="vm-link" href="dataset/">Technische Details →</a></div></article>
+        <article class="vm-card vm-card-content"><h3>Quellen</h3><p>Lizenzbedingungen und Quellenangaben auf einen Blick.</p><div class="vm-card-links"><a class="vm-link" href="licenses/">Lizenzen &amp; Quellen →</a></div></article>
       </div>
     </section>
     <section class="vm-section vm-dev" aria-labelledby="dev-title">
       <div class="vm-wrap vm-dev-grid">
-        <div><p class="vm-eyebrow">Für Entwickler</p><h2 id="dev-title">Deine Daten. Dein Code. Deine Karte.</h2><p>Integriere Vectormap in eigene MapLibre-Anwendungen. Die modularen Beispiele zeigen dir den Einstieg mit PMTiles, Suche, Basemap-Auswahl und Kartenvergleich.</p><div class="vm-hero-buttons"><a class="vm-btn vm-btn-primary" href="maps/">Beispiele &amp; Module →</a><a class="vm-btn vm-btn-secondary" href="https://github.com/FabianRechsteiner/vectormap">GitHub ↗</a></div></div>
+        <div><p class="vm-eyebrow">Für Entwickler</p><h2 id="dev-title">Dein Code. Deine Karte.</h2><p>Nutze Vectormap in deiner MapLibre-Anwendung. Die Beispiele zeigen Suche, Kartenauswahl und Vergleich.</p><div class="vm-hero-buttons"><a class="vm-btn vm-btn-primary" href="maps/">Beispiele &amp; Module →</a><a class="vm-btn vm-btn-secondary" href="https://github.com/FabianRechsteiner/vectormap">GitHub ↗</a></div></div>
         <pre class="vm-code"><code><strong>// Vectormap Style-URL</strong>
 const styleUrl =
   "https://vectormap.ch/styles/" +
@@ -102,15 +102,7 @@ const styleUrl =
 // Vollständige Beispiele unter Entwickler.</code></pre>
       </div>
     </section>
-    <section class="vm-section vm-wrap" aria-labelledby="why-title">
-      <div class="vm-section-heading"><div><h2 id="why-title">Warum Vectormap?</h2><p>Offene Geodaten, transparente Quellen und eine klare Trennung von Daten und Darstellung.</p></div><a class="vm-link" href="about/">Über das Projekt →</a></div>
-      <div class="vm-grid-three">
-        <article class="vm-card vm-card-content"><h3>Unabhängig</h3><p>Eigene Infrastruktur, eigene Entscheidungen. Keine Bindung an eine proprietäre Kartenplattform.</p></article>
-        <article class="vm-card vm-card-content"><h3>Performant</h3><p>Cloud-native Vektordaten für effiziente Auslieferung ohne eigenen Kachelserver.</p></article>
-        <article class="vm-card vm-card-content"><h3>Flexibel</h3><p>Eine Datengrundlage für unterschiedliche Kartenstile und Anwendungen.</p></article>
-      </div>
-    </section>
-    <section class="vm-section vm-wrap" aria-labelledby="community-title">
+    <section class="vm-section vm-wrap" id="why-title" aria-labelledby="community-title">
       <div class="vm-section-heading"><div><p class="vm-eyebrow">Open Source</p><h2 id="community-title">Gemeinsam Karten weiterdenken.</h2><p>Vectormap ist Dokumentation, Demonstrator und Einladung zur Mitwirkung.</p></div><a class="vm-btn vm-btn-primary" href="https://github.com/FabianRechsteiner/vectormap">Auf GitHub mitwirken ↗</a></div>
     </section>
   </main>

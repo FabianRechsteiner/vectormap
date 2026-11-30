@@ -63,4 +63,7 @@ html { scroll-padding-top: 6rem; }
 .license-jumps a span { color: var(--vm-accent); }
 .license-jumps a:hover { color: var(--vm-accent); }
 .license-copy { margin-top: 1rem; }
+.about-profile { max-width: 52rem; display: grid; gap: 1rem; }
+.example-details { margin-top: 1rem; }
+.example-details summary { cursor: pointer; color: var(--vm-accent); font-weight: 600; }
 #copy-status:not(:empty) { margin-top: .75rem; }
