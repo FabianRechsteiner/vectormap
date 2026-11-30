@@ -12,7 +12,7 @@ body::before, .hero::after { display: none; }
 .page-icon, .page-button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; border: 1px solid var(--vm-line); border-radius: var(--vm-radius); background: var(--vm-surface); color: var(--vm-ink); padding: .6rem .9rem; font: 600 .95rem var(--vm-body); cursor: pointer; }
 .page-icon { width: 44px; padding: 0; }
 .page-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.page-button--primary { background: var(--vm-accent); color: var(--vm-on-accent); border-color: var(--vm-accent); }
+.page-button--primary { background: var(--vm-button-bg); color: var(--vm-on-accent); border-color: var(--vm-button-bg); }
 .page-menu { display: none; }
 .skip-link { position: absolute; z-index: 100; top: .5rem; left: .5rem; padding: .6rem; background: var(--vm-surface); transform: translateY(-200%); }
 .skip-link:focus { transform: translateY(0); }

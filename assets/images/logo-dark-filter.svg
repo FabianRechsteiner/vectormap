@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="logo-dark" color-interpolation-filters="sRGB">
+    <!-- Separate the original darker lettering from the brighter green V. -->
+    <feColorMatrix type="matrix" values="0 2 0 0 0  0 2 0 0 0  0 2 0 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="discrete" tableValues="1 1 0.345"/>
+      <feFuncG type="discrete" tableValues="1 1 0.847"/>
+      <feFuncB type="discrete" tableValues="1 1 0.741"/>
+    </feComponentTransfer>
+  </filter>
+</svg>

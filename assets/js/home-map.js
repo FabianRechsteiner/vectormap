@@ -5,7 +5,6 @@
   const activate = document.getElementById("home-map-activate");
   const mapLink = document.getElementById("home-map-link");
   const headerLink = document.getElementById("header-map-link");
-  const placeLabel = document.getElementById("home-map-place");
   const previewStatus = document.getElementById("style-map-status");
   const previewButtons = [...document.querySelectorAll("[data-preview-style]")];
   const places = [
@@ -17,7 +16,6 @@
     { name: "Lugano", center: [8.9511, 46.0037] }
   ];
   const place = places[Math.floor(Math.random() * places.length)];
-  placeLabel.textContent = `Kartenblick: ${place.name}`;
   const styles = {
     light: "styles/ch.vectormap.lightbasemap.json",
     gta: "styles/ch.vectormap.gta.json"

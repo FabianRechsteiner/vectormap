@@ -5,11 +5,14 @@
   --vm-surface: #ffffff;
   --vm-ink: #152824;
   --vm-muted: #526660;
-  --vm-accent: #14695e;
+  --vm-brand: #2d6361;
+  --vm-dark-accent: #58d8bd;
+  --vm-button-bg: var(--vm-brand);
+  --vm-accent: var(--vm-brand);
   --vm-on-accent: #ffffff;
   --vm-line: #dce5e1;
   --vm-soft: #e7f2ee;
-  --vm-focus: #14695e;
+  --vm-focus: var(--vm-brand);
   --vm-radius: 8px;
   --vm-radius-lg: 12px;
   --vm-display: "Space Grotesk", system-ui, sans-serif;
@@ -24,11 +27,12 @@
   --vm-surface: #142326;
   --vm-ink: #edf5f3;
   --vm-muted: #9eb2ae;
-  --vm-accent: #58d8bd;
+  --vm-accent: var(--vm-dark-accent);
+  --vm-button-bg: var(--vm-dark-accent);
   --vm-on-accent: #102c27;
   --vm-line: #2d4142;
   --vm-soft: #1c3332;
-  --vm-focus: #58d8bd;
+  --vm-focus: var(--vm-dark-accent);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -37,10 +41,11 @@
     --vm-surface: #142326;
     --vm-ink: #edf5f3;
     --vm-muted: #9eb2ae;
-    --vm-accent: #58d8bd;
+    --vm-accent: var(--vm-dark-accent);
+    --vm-button-bg: var(--vm-dark-accent);
     --vm-on-accent: #102c27;
     --vm-line: #2d4142;
     --vm-soft: #1c3332;
-    --vm-focus: #58d8bd;
+    --vm-focus: var(--vm-dark-accent);
   }
 }

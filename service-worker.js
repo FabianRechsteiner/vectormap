@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v15";
+const CACHE_VERSION = "vectormap-v26";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -29,16 +29,17 @@ const PRECACHE_URLS = [
   "./offline.html",
   "./manifest.webmanifest",
   "./assets/css/style.css",
-  "./assets/css/tokens.css",
-  "./assets/css/pages.css",
-  "./assets/css/header.css",
-  "./assets/css/map-ui.css",
-  "./assets/css/home.css?v=15",
+  "./assets/css/tokens.css?v=26",
+  "./assets/css/pages.css?v=25",
+  "./assets/css/header.css?v=25",
+  "./assets/css/map-ui.css?v=22",
+  "./assets/css/home.css?v=26",
   "./assets/js/theme.js",
   "./assets/js/navigation.js",
-  "./assets/js/home-map.js",
+  "./assets/js/home-map.js?v=24",
   "./assets/js/license-page.js",
   "./assets/images/logo_vectormap_transparent.png",
+  "./assets/images/logo-dark-filter.svg",
   "./assets/css/maplibre-gl-compare.css",
   "./styles/ch.vectormap.lightbasemap.json",
   "./styles/ch.vectormap.gta.json",

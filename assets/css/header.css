@@ -2,7 +2,8 @@
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--vm-surface); border-bottom: 1px solid var(--vm-line); }
 .site-header .header-inner { width: min(var(--vm-width), 100%); min-height: 76px; margin: 0 auto; padding: .6rem var(--vm-gutter); display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 1.5rem; }
 .site-header .brand { flex: 0 0 auto; display: inline-flex; align-items: center; padding: 4px; border-radius: 4px; background: transparent; }
-:root[data-theme="dark"] .site-header .brand { background: #f7f9f8; }
+:root[data-theme="dark"] .site-header .brand { background: transparent; box-shadow: none; }
+:root[data-theme="dark"] .site-header .brand-logo { filter: url("../images/logo-dark-filter.svg#logo-dark"); }
 .site-header .brand-logo { display: block; width: 150px; height: auto; }
 .site-header .main-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-left: auto; font: 600 .95rem/1.6 var(--vm-body); }
 .site-header .main-nav a { padding: .2rem .1rem; color: var(--vm-ink); border-bottom: 2px solid transparent; text-decoration: none; }
@@ -11,7 +12,7 @@
 .site-header .page-icon, .site-header .page-button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 44px; border: 1px solid var(--vm-line); border-radius: var(--vm-radius); padding: .6rem .9rem; background: var(--vm-surface); color: var(--vm-ink); font: 600 .95rem/1.2 var(--vm-body); text-decoration: none; white-space: nowrap; cursor: pointer; }
 .site-header .page-icon { width: 44px; padding: 0; }
 .site-header .page-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.site-header .page-button--primary { background: var(--vm-accent); color: var(--vm-on-accent); border-color: var(--vm-accent); }
+.site-header .page-button--primary { background: var(--vm-button-bg); color: var(--vm-on-accent); border-color: var(--vm-button-bg); }
 .site-header .page-icon:hover, .site-header .page-button:hover { transform: none; box-shadow: inset 0 0 0 1px currentColor; }
 .site-header .page-menu { display: none; }
 .site-header [hidden] { display: none !important; }
