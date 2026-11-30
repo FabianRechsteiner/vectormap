@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v27";
+const CACHE_VERSION = "vectormap-v29";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -30,10 +30,10 @@ const PRECACHE_URLS = [
   "./manifest.webmanifest",
   "./assets/css/style.css",
   "./assets/css/tokens.css?v=26",
-  "./assets/css/pages.css?v=27",
+  "./assets/css/pages.css?v=29",
   "./assets/css/header.css?v=25",
   "./assets/css/map-ui.css?v=22",
-  "./assets/css/home.css?v=26",
+  "./assets/css/home.css?v=29",
   "./assets/js/theme.js",
   "./assets/js/navigation.js",
   "./assets/js/home-map.js?v=24",

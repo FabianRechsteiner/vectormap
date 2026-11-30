@@ -145,7 +145,7 @@ button:disabled { cursor: wait; opacity: .65; }
 @media (prefers-reduced-motion: reduce) { .vm-btn, .vm-icon-btn, .vm-card { transition: none; } .vm-hero-panel { animation: none; } .vm-btn:hover, .vm-icon-btn:hover, .vm-card:hover { transform: none; } }
 
 /* Editorial split: the live map has its own space next to the introduction. */
-.vm-hero { display: grid; grid-template-columns: minmax(0, 43%) minmax(0, 57%); align-items: stretch; min-height: min(760px, 85svh); background: var(--vm-bg); }
+.vm-hero { display: grid; grid-template-columns: minmax(0, 43%) minmax(0, 57%); align-items: stretch; min-height: min(760px, 85svh); background: var(--vm-soft); }
 .vm-hero-content { position: relative; z-index: 1; display: flex; align-items: center; padding: clamp(3rem, 6vw, 6rem) clamp(1.5rem, 4vw, 4rem); }
 .vm-hero-panel { max-width: 38rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
 .vm-hero h1 { font-size: clamp(3.6rem, 6.2vw, 6.3rem); }
@@ -180,3 +180,8 @@ button:disabled { cursor: wait; opacity: .65; }
   .vm-style-story { grid-template-columns: 1fr; }
   .vm-style-stage { min-height: 22rem; }
 }
+
+/* Align the homepage introduction with the shared page headings. */
+.vm-hero .vm-hero-content { align-items: flex-start; padding-block: clamp(3rem, 5vw, 4.5rem); }
+.vm-hero .vm-eyebrow { font-size: .7rem; line-height: 1.6; letter-spacing: .13em; }
+.vm-hero h1 { font-size: clamp(2.25rem, 3.5vw, 3.5rem); line-height: 1.08; letter-spacing: -.04em; margin: .8rem 0 1rem; }

@@ -18,9 +18,9 @@ body::before, .hero::after { display: none; }
 .skip-link:focus { transform: translateY(0); }
 :focus-visible { outline: 3px solid var(--vm-focus); outline-offset: 4px; }
 [hidden] { display: none !important; }
-.hero { background: var(--vm-soft); border-bottom: 1px solid var(--vm-line); }
-.hero--compact { padding-block: clamp(4rem, 8vw, 7rem); }
-.hero--compact .hero-title { max-width: 15ch; font-size: clamp(3rem, 6vw, 5.7rem); line-height: .98; letter-spacing: -.055em; }
+.hero.hero--compact { padding-block: clamp(3rem, 5vw, 4.5rem); background: var(--vm-soft); border-bottom: 1px solid var(--vm-line); }
+.hero.hero--compact .hero-title { max-width: 22ch; font-size: clamp(2.25rem, 3.5vw, 3.5rem); line-height: 1.08; letter-spacing: -.04em; }
+.maps-page .hero .site-container { width: min(var(--vm-width), 100%); }
 .hero-lead { font-size: clamp(1.1rem, 1.5vw, 1.3rem); max-width: 44rem; }
 .eyebrow { color: var(--vm-accent); font-weight: 700; letter-spacing: .13em; }
 .hero-card, .feature-card, .example-card, .callout, .layer-card, .module-list, .style-card, .profile-card { background: var(--vm-surface); border: 1px solid var(--vm-line); border-radius: var(--vm-radius-lg); box-shadow: none; }
@@ -53,8 +53,7 @@ html { scroll-padding-top: 6rem; }
 @media (max-width: 700px) { .brand-logo { width: 110px; } .header-inner { min-height: 68px; gap: .3rem; } .page-actions { gap: .25rem; } .page-button { padding-inline: .55rem; font-size: .85rem; } .hero-grid { grid-template-columns: 1fr; } .hero--compact .hero-title { font-size: clamp(2.7rem, 11vw, 4rem); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
 
-.licenses-page .license-hero { background: var(--vm-bg); border: 0; }
-.licenses-page .license-hero .hero-grid { align-items: center; }
+.licenses-page .license-hero .hero-grid { align-items: start; }
 .licenses-page .license-hero .hero-title { max-width: none; }
 .licenses-page .license-intro { max-width: 34rem; }
 .license-jumps { display: grid; padding-bottom: clamp(2rem, 4vw, 4rem); }
