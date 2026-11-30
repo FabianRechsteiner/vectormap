@@ -13,7 +13,21 @@
     { name: "Bern", center: [7.4474, 46.948] },
     { name: "Thun", center: [7.628, 46.758] },
     { name: "Basel", center: [7.5896, 47.5584] },
-    { name: "Lugano", center: [8.9511, 46.0037] }
+    { name: "Lugano", center: [8.9511, 46.0037] },
+    { name: "Hafen Romanshorn", center: [9.3812, 47.5657] },
+    { name: "Appenzell", center: [9.4089, 47.3308] },
+    { name: "Rheinfall", center: [8.6153, 47.6779] },
+    { name: "Luzern – Kapellbrücke", center: [8.3078, 47.0513] },
+    { name: "Schloss Chillon", center: [6.9275, 46.4142] },
+    { name: "Genf – Jet d'eau", center: [6.1558, 46.2074] },
+    { name: "St. Gallen – Stiftsbezirk", center: [9.3768, 47.4239] },
+    { name: "Zermatt", center: [7.7491, 46.0207] },
+    { name: "Grindelwald", center: [8.0343, 46.6242] },
+    { name: "Interlaken", center: [7.8632, 46.6863] },
+    { name: "Bellinzona – Castelgrande", center: [9.0224, 46.1931] },
+    { name: "Chur", center: [9.5321, 46.8508] },
+    { name: "Gruyères", center: [7.082, 46.5833] },
+    { name: "Lausanne – Ouchy", center: [6.6288, 46.5077] }
   ];
   const place = places[Math.floor(Math.random() * places.length)];
   const styles = {
