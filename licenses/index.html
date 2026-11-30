@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
   <link rel="stylesheet" href="../assets/css/pages.css?v=29">
   <link rel="stylesheet" href="../assets/css/header.css?v=25">
+  <link rel="stylesheet" href="../assets/css/footer.css?v=1">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
 <body class="licenses-page">
@@ -223,17 +224,22 @@
   </main>
 
   <footer class="site-footer">
-    <div class="site-container footer-grid">
-      <div class="footer-links">
-        <a href="../dataset/">Datensatz</a>
-        <a href="../styles/">Styles</a>
-        <a href="../maps/">Karten</a>
-        <a href="../licenses/" aria-current="page">Lizenzen &amp; Quellen</a>
-        <a href="../about/">Über Vectormap</a>
-        <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+    <div class="site-footer-inner">
+      <div class="site-footer-main">
+        <div>
+          <a class="site-footer-brand" href="../" aria-label="Vectormap Startseite"><img src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap" width="920" height="356"></a>
+          <p class="site-footer-tagline">Karten. Neu gedacht.</p>
+        </div>
+        <nav class="site-footer-nav" aria-label="Weitere Links">
+          <a href="../dataset/">Datensatz</a>
+          <a href="../styles/">Kartenstile</a>
+          <a href="../maps/">Karten &amp; Module</a>
+          <a href="../licenses/" aria-current="page">Lizenzen &amp; Quellen</a>
+          <a href="../about/">Über Vectormap</a>
+          <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+        </nav>
       </div>
-      <p class="footer-note">Daten basieren auf offenen Geodaten der Schweiz.</p>
-      <p class="footer-note"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a></p>
+      <div class="site-footer-bottom"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a> · Offene Geodaten der Schweiz.</div>
     </div>
   </footer>
   <script src="../assets/js/navigation.js"></script>
