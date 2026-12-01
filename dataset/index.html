@@ -10,16 +10,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
+  <link rel="stylesheet" href="../assets/css/pages.css?v=29">
+  <link rel="stylesheet" href="../assets/css/header.css?v=25">
+  <link rel="stylesheet" href="../assets/css/footer.css?v=1">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
 <body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <header class="site-header">
     <div class="site-container header-inner">
       <a class="brand" href="../">
         <img class="brand-logo" src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap Logo">
       </a>
-      <nav class="main-nav">
+      <nav class="main-nav" id="site-nav" aria-label="Hauptnavigation">
         <a href="../">Start</a>
         <a href="../dataset/" aria-current="page">Datensatz</a>
         <a href="../styles/">Styles</a>
@@ -27,46 +33,41 @@
         <a href="../licenses/">Lizenzen &amp; Quellen</a>
         <a href="../about/">Über Vectormap</a>
       </nav>
+      <div class="page-actions">
+        <button class="page-icon" id="theme-toggle" type="button" aria-label="Farbschema wechseln"><svg data-sun hidden viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg data-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A9 9 0 0 1 8.5 3.5 9 9 0 1 0 20.5 15.5Z"/></svg></button>
+        <a class="page-button page-button--primary" href="../maps/map/" target="_blank" rel="noopener">Karte öffnen ↗</a>
+        <button class="page-icon page-menu" id="menu-toggle" type="button" aria-label="Menü" aria-controls="site-nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="hero hero--compact">
-      <div class="site-container hero-grid">
+      <div class="site-container">
         <div class="reveal">
           <p class="eyebrow">Datensatz</p>
-          <h1 class="hero-title">Amtliche Vermessung als Vektorkacheln.</h1>
-          <p class="hero-lead">Die amtliche Vermessung (AV) ist die detaillierteste öffentlich verfügbare Geodatengrundlage der Schweiz. Sie enthält unter anderem Gebäude, Parzellen, Strassen, Gewässer und viele weitere Objekte.</p>
-          <p class="hero-lead">Vectormap stellt die AV als performante Vektordatensätze bereit, optimiert für grosse Massstäbe und moderne Webkarten. Zusätzlich sind Hausnummern sowie projektierte Gebäude und Liegenschaften verfügbar und darstellbar.</p>
-        </div>
-        <div class="hero-card reveal" style="--delay: 0.1s">
-          <ul>
-            <li><strong>Aufbereitung:</strong> AV-Daten als PMTiles</li>
-            <li><strong>Massstäbe:</strong> Nur grosse Zoomstufen</li>
-            <li><strong>Nutzung:</strong> MapLibre, eigene Styles, volle Kontrolle</li>
-            <li><strong>Dokumentation:</strong> Layer-Übersicht aus av.json</li>
-          </ul>
+          <h1 class="hero-title">Amtliche Vermessung für deine Karte.</h1>
+          <p class="hero-lead">Gebäude, Grundstücke und weitere AV-Daten als Vektorkacheln für detaillierte Webkarten.</p>
+          <div class="page-jump"><a class="page-button page-button--primary" href="#layer-documentation">Layer entdecken ↓</a><a class="page-button" href="#coverage">Datenverfügbarkeit ↓</a></div>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="coverage">
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Datenstand, Herkunft &amp; Aktualität</h2>
-          <p class="section-lead">AV-Daten von geodienste.ch, monatlich aktualisiert, inklusive Abdeckung und Download.</p>
+          <p class="section-lead">Die AV-Daten stammen von geodienste.ch und werden monatlich aktualisiert.</p>
         </div>
         <ul class="bullet-list">
           <li><strong>Datenquelle:</strong> AV-Daten von <a href="https://geodienste.ch" target="_blank" rel="noopener">geodienste.ch</a>, aktualisiert jeweils am 1. Tag des Monats.</li>
-          <li><strong>Download:</strong> <a href="https://vectormap.ch/pmtiles/av/av.pmtiles">av.pmtiles</a> (ganze Schweiz, aktuell knapp 2.3 GB)</li>
-          <li><strong>Standardquelle:</strong> av.pmtiles ist immer der aktuellste Stand.</li>
+          <li><strong>Download:</strong> <a href="https://vectormap.ch/pmtiles/av/av.pmtiles">av.pmtiles</a> (aktuellster Stand, rund 2.3 GB)</li>
           <li><strong>Historie:</strong> ältere Stände werden als eigene Dateien geführt, z. B. av_20260101.pmtiles.</li>
           <li><strong>Bezugsrahmen:</strong> Ausgangsdaten LV95, transformiert nach EPSG:4326 (PMTiles in EPSG:4326)</li>
           <li><strong>Ausgangsformat:</strong> GeoPackage</li>
           <li><strong>Kantone enthalten:</strong> AG, AI, AR, BE, BL, BS, FR, GE, GL, GR, SG, SH, SO, SZ, TG, TI, UR, VS, ZG, ZH</li>
           <li><strong>Aktuell nicht enthalten:</strong> JU, LU, NE, NW, OW, VD</li>
-          <li><strong>Offene Daten:</strong> Es werden ausschliesslich kostenlose, offene Geodaten von <a href="https://geodienste.ch" target="_blank" rel="noopener">geodienste.ch</a> verarbeitet.</li>
-          <li><strong>Einschränkungen:</strong> Kantone ohne freie AV-Daten können derzeit nicht als PMTiles bereitgestellt werden.</li>
+          <li><strong>Abdeckung:</strong> Kantone ohne frei verfügbare AV-Daten sind nicht enthalten.</li>
         </ul>
         <p class="section-lead">Die Karte zeigt, in welchen Kantonen offene AV-Daten verfügbar sind.</p>
         <div class="dataset-map-panel example-card">
@@ -92,56 +93,18 @@
     <section class="section">
       <div class="site-container">
         <div class="section-heading">
-          <h2 class="section-title">Warum nur grosse Massstäbe?</h2>
-          <p class="section-lead">Die AV ist extrem detailliert. Für kleine Massstäbe wäre sie weder sinnvoll noch performant.</p>
-        </div>
-        <div class="feature-grid stagger">
-          <article class="feature-card">
-            <h3 class="card-title">Hohe Detailtiefe</h3>
-            <p class="card-text">Die AV enthält sehr präzise Geometrien und Attribute. Diese Detailfülle entfaltet ihren Nutzen erst bei grossen Massstäben.</p>
-          </article>
-          <article class="feature-card">
-            <h3 class="card-title">Performance und Klarheit</h3>
-            <p class="card-text">Bei kleinen Massstäben würden die Daten Karten überladen und unnötig viele Ressourcen verbrauchen.</p>
-          </article>
-          <article class="feature-card">
-            <h3 class="card-title">Ergänzbar mit anderen Daten</h3>
-            <p class="card-text">Für Übersichtskarten können andere Datensätze kombiniert werden, ohne die AV zu überstrapazieren.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="site-container">
-        <div class="section-heading">
           <h2 class="section-title">PMTiles</h2>
-          <p class="section-lead">PMTiles bündeln Vektorkacheln in einer einzigen Datei. Das vereinfacht Hosting, Caching und Deployment.</p>
+          <p class="section-lead">PMTiles bündeln Vektorkacheln in einer Datei. MapLibre kann die benötigten Bereiche daraus laden.</p>
         </div>
-        <div class="feature-grid">
-          <div class="callout">
-            <h3>Warum PMTiles?</h3>
-            <p>Eine Datei statt tausender Requests. Ideal für statische Hosting-Umgebungen, schnelle Übertragung und reproduzierbare Deployments.</p>
-          </div>
-          <div class="callout">
-            <h3>Warum MapLibre?</h3>
-            <p>MapLibre ist offen, aktiv entwickelt und unterstützt moderne Styles. Damit bleibt die Darstellung unabhängig von proprietären Plattformen.</p>
-          </div>
-          <div class="callout">
-            <h3>PMTiles Viewer</h3>
-            <p>Im PMTiles Viewer kannst du die Daten direkt im Browser ansehen, inklusive Metadaten und Layer-Attribute.</p>
-            <p><a class="card-link" href="https://vectormap.ch/pmtiles/av/av.pmtiles" target="_blank" rel="noopener">PMTiles herunterladen (2.3 GB) <span>&rarr;</span></a></p>
-            <p><a class="card-link" href="https://pmtiles.io/#url=https%3A%2F%2Fvectormap.ch%2Fpmtiles%2Fav%2Fav.pmtiles&map=7.63/46.825/8.348" target="_blank" rel="noopener">PMTiles im Viewer öffnen <span>→</span></a></p>
-          </div>
-        </div>
+        <p><a class="card-link" href="https://pmtiles.io/#url=https%3A%2F%2Fvectormap.ch%2Fpmtiles%2Fav%2Fav.pmtiles&map=7.63/46.825/8.348" target="_blank" rel="noopener">PMTiles im Viewer öffnen</a></p>
       </div>
     </section>
 
     <section class="section">
       <div class="site-container">
         <div class="section-heading">
-          <h2 class="section-title">av.json – interaktive Dokumentation</h2>
-          <p class="section-lead">Die folgende Übersicht wird direkt aus der Datei av.json generiert. Sie zeigt alle sichtbaren Layer, deren Zoomstufen und die enthaltenen Attribute.</p>
+          <h2 class="section-title" id="layer-documentation">Layer und Attribute</h2>
+          <p class="section-lead">Durchsuche die Layer, ihre Zoomstufen und Attribute.</p>
         </div>
         <div class="layer-tools">
           <div class="layer-search">
@@ -160,17 +123,22 @@
   </main>
 
   <footer class="site-footer">
-    <div class="site-container footer-grid">
-      <div class="footer-links">
-        <a href="../dataset/" aria-current="page">Datensatz</a>
-        <a href="../styles/">Styles</a>
-        <a href="../maps/">Karten</a>
-        <a href="../licenses/">Lizenzen &amp; Quellen</a>
-        <a href="../about/">Über Vectormap</a>
-        <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+    <div class="site-footer-inner">
+      <div class="site-footer-main">
+        <div>
+          <a class="site-footer-brand" href="../" aria-label="Vectormap Startseite"><img src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap" width="920" height="356"></a>
+          <p class="site-footer-tagline">Karten. Neu gedacht.</p>
+        </div>
+        <nav class="site-footer-nav" aria-label="Weitere Links">
+          <a href="../dataset/" aria-current="page">Datensatz</a>
+          <a href="../styles/">Kartenstile</a>
+          <a href="../maps/">Karten &amp; Module</a>
+          <a href="../licenses/">Lizenzen &amp; Quellen</a>
+          <a href="../about/">Über Vectormap</a>
+          <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+        </nav>
       </div>
-      <p class="footer-note">Daten basieren auf offenen Geodaten der Schweiz.</p>
-      <p class="footer-note"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a></p>
+      <div class="site-footer-bottom"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a> · Offene Geodaten der Schweiz.</div>
     </div>
   </footer>
 
@@ -193,6 +161,7 @@
   <script src="../assets/js/modules/navigation-control.js"></script>
   <script src="../assets/js/modules/geolocate-control.js"></script>
   <script src="../assets/js/dataset.js"></script>
+  <script src="../assets/js/navigation.js"></script>
   <script src="../assets/js/pwa-register.js"></script>
 </body>
 </html>

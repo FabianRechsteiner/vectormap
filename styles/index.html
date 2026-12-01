@@ -10,16 +10,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
+  <link rel="stylesheet" href="../assets/css/pages.css?v=29">
+  <link rel="stylesheet" href="../assets/css/header.css?v=25">
+  <link rel="stylesheet" href="../assets/css/footer.css?v=1">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
 <body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <header class="site-header">
     <div class="site-container header-inner">
       <a class="brand" href="../">
         <img class="brand-logo" src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap Logo">
       </a>
-      <nav class="main-nav">
+      <nav class="main-nav" id="site-nav" aria-label="Hauptnavigation">
         <a href="../">Start</a>
         <a href="../dataset/">Datensatz</a>
         <a href="../styles/" aria-current="page">Styles</a>
@@ -27,25 +33,21 @@
         <a href="../licenses/">Lizenzen &amp; Quellen</a>
         <a href="../about/">Über Vectormap</a>
       </nav>
+      <div class="page-actions">
+        <button class="page-icon" id="theme-toggle" type="button" aria-label="Farbschema wechseln"><svg data-sun hidden viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg data-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A9 9 0 0 1 8.5 3.5 9 9 0 1 0 20.5 15.5Z"/></svg></button>
+        <a class="page-button page-button--primary" href="../maps/map/" target="_blank" rel="noopener">Karte öffnen ↗</a>
+        <button class="page-icon page-menu" id="menu-toggle" type="button" aria-label="Menü" aria-controls="site-nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="hero hero--compact">
-      <div class="site-container hero-grid">
+      <div class="site-container">
         <div class="reveal">
           <p class="eyebrow">Styles</p>
-          <h1 class="hero-title">Kartenstile nach Datengrundlage.</h1>
-          <p class="hero-lead">Die Styles sind nach Datengrundlagen gegliedert, damit neue Kombinationen schnell ergänzt werden können.</p>
+          <h1 class="hero-title">Eine Karte. Zwei Stile.</h1>
           <p class="hero-lead">Entdecke die Light Base Map und den GTA-inspirierten Kartenstil.</p>
-        </div>
-        <div class="hero-card reveal" style="--delay: 0.1s">
-          <ul>
-            <li><strong>Gruppierung:</strong> Nach Datengrundlage</li>
-            <li><strong>Kategorien:</strong> Vectormap + swisstopo, Vectormap + OpenStreetMap</li>
-            <li><strong>Status:</strong> 2 Styles verfügbar</li>
-            <li><strong>Mitmachen:</strong> Neue Styles willkommen</li>
-          </ul>
         </div>
       </div>
     </section>
@@ -53,7 +55,7 @@
     <section class="section">
       <div class="site-container">
         <div class="section-heading">
-          <h2 class="section-title">Kategorien nach Datengrundlage</h2>
+          <h2 class="section-title">Kartenstile entdecken</h2>
         </div>
         
         <div class="style-categories">
@@ -68,12 +70,12 @@
                   <iframe title="Basiskarte Vorschau" loading="lazy" src="../maps/base/?preview=1" allowfullscreen></iframe>
                 </div>
                 <div>
-                  <h3 class="card-title">Light Base Map inspiriert</h3>
-                  <p class="card-text">Heller Basemap-Stil mit Fokus auf Lesbarkeit. Kombiniert swisstopo Vector-Tiles mit AV-Daten von Vectormap in grossen Massstäben.</p>
+                  <h3 class="card-title">Light Base Map</h3>
+                  <p class="card-text">Hell, klar und gut lesbar.</p>
                 </div>
                 <div class="style-card-links">
                   <a class="card-link" href="ch.vectormap.lightbasemap.json">Style-JSON ansehen <span>→</span></a>
-                  <a class="card-link" href="../maps/map/">In der Karte öffnen <span>→</span></a>
+                  <a class="card-link" href="../maps/map/" target="_blank" rel="noopener">In der Karte öffnen <span>→</span></a>
                 </div>
               </article>
               <article class="style-card">
@@ -82,21 +84,14 @@
                 </div>
                 <div>
                   <h3 class="card-title">GTA</h3>
-                  <p class="card-text">Heller GTA-inspirierter Kartenstil mit türkisblauen Gewässern, sandfarbenen Hauptachsen und hellen Nebenstrassen.</p>
+                  <p class="card-text">GTA-inspiriert, mit türkisblauem Wasser und grünem Relief.</p>
                 </div>
                 <div class="style-card-links">
                   <a class="card-link" href="ch.vectormap.gta.json">Style-JSON ansehen <span>→</span></a>
-                  <a class="card-link" href="../maps/map/?style=gta">In der Karte öffnen <span>→</span></a>
+                  <a class="card-link" href="../maps/map/?style=gta" target="_blank" rel="noopener">In der Karte öffnen <span>→</span></a>
                 </div>
               </article>
             </div>
-          </div>
-          <div class="style-category">
-            <div class="style-category-heading">
-              <h3 class="style-category-title">Vectormap + OpenStreetMap</h3>
-              <p class="style-category-lead">Kombination aus OSM-Daten und den AV-Vektoren von Vectormap. Aktuell noch ohne Style.</p>
-            </div>
-            <p class="style-empty">Hier können neue Styles auf Basis von OpenStreetMap ergänzt werden.</p>
           </div>
         </div>
         <div class="section-heading">
@@ -117,19 +112,25 @@
   </main>
 
   <footer class="site-footer">
-    <div class="site-container footer-grid">
-      <div class="footer-links">
-        <a href="../dataset/">Datensatz</a>
-        <a href="../styles/" aria-current="page">Styles</a>
-        <a href="../maps/">Karten</a>
-        <a href="../licenses/">Lizenzen &amp; Quellen</a>
-        <a href="../about/">Über Vectormap</a>
-        <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+    <div class="site-footer-inner">
+      <div class="site-footer-main">
+        <div>
+          <a class="site-footer-brand" href="../" aria-label="Vectormap Startseite"><img src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap" width="920" height="356"></a>
+          <p class="site-footer-tagline">Karten. Neu gedacht.</p>
+        </div>
+        <nav class="site-footer-nav" aria-label="Weitere Links">
+          <a href="../dataset/">Datensatz</a>
+          <a href="../styles/" aria-current="page">Kartenstile</a>
+          <a href="../maps/">Karten &amp; Module</a>
+          <a href="../licenses/">Lizenzen &amp; Quellen</a>
+          <a href="../about/">Über Vectormap</a>
+          <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+        </nav>
       </div>
-      <p class="footer-note">Daten basieren auf offenen Geodaten der Schweiz.</p>
-      <p class="footer-note"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a></p>
+      <div class="site-footer-bottom"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a> · Offene Geodaten der Schweiz.</div>
     </div>
   </footer>
+  <script src="../assets/js/navigation.js"></script>
   <script src="../assets/js/pwa-register.js"></script>
 </body>
 </html>

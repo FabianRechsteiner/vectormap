@@ -10,16 +10,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
+  <link rel="stylesheet" href="../assets/css/pages.css?v=29">
+  <link rel="stylesheet" href="../assets/css/header.css?v=25">
+  <link rel="stylesheet" href="../assets/css/footer.css?v=1">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
-<body>
+<body class="licenses-page">
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <header class="site-header">
     <div class="site-container header-inner">
       <a class="brand" href="../">
         <img class="brand-logo" src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap Logo">
       </a>
-      <nav class="main-nav">
+      <nav class="main-nav" id="site-nav" aria-label="Hauptnavigation">
         <a href="../">Start</a>
         <a href="../dataset/">Datensatz</a>
         <a href="../styles/">Styles</a>
@@ -27,56 +33,54 @@
         <a href="../licenses/" aria-current="page">Lizenzen &amp; Quellen</a>
         <a href="../about/">Über Vectormap</a>
       </nav>
+      <div class="page-actions">
+        <button class="page-icon" id="theme-toggle" type="button" aria-label="Farbschema wechseln"><svg data-sun hidden viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg data-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A9 9 0 0 1 8.5 3.5 9 9 0 1 0 20.5 15.5Z"/></svg></button>
+        <a class="page-button page-button--primary" href="../maps/map/" target="_blank" rel="noopener">Karte öffnen ↗</a>
+        <button class="page-icon page-menu" id="menu-toggle" type="button" aria-label="Menü" aria-controls="site-nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
     </div>
   </header>
 
-  <main>
-    <section class="hero hero--compact">
+  <main id="main">
+    <section class="hero hero--compact license-hero">
       <div class="site-container hero-grid">
         <div class="reveal">
           <p class="eyebrow">Lizenzen &amp; Quellen</p>
-          <h1 class="hero-title">Transparenz für Code und Daten.</h1>
-          <p class="hero-lead">Hier findest du Lizenztexte, Attribution und die kantonalen Bedingungen für die AV-Daten.</p>
+          <h1 class="hero-title">Offen nutzen.<br>Quellen nennen.</h1>
         </div>
-        <div class="hero-card reveal" style="--delay: 0.1s">
-          <ul>
-            <li><strong>Code:</strong> BSD 3-Clause</li>
-            <li><strong>Daten:</strong> Kantonale Nutzungsbedingungen</li>
-            <li><strong>Quelle:</strong> geodienste.ch</li>
-            <li><strong>Attribution:</strong> Vorlage zum Kopieren</li>
-          </ul>
+        <div class="license-intro">
+          <p class="hero-lead">Hier findest du die Bedingungen und Quellenangaben für Code und Geodaten.</p>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <nav class="site-container license-jumps" aria-label="Themen auf dieser Seite">
+      <a href="#code">Code und Website <span aria-hidden="true">↓</span></a>
+      <a href="#data">Geodaten und Nutzungsbedingungen <span aria-hidden="true">↓</span></a>
+      <a href="#attribution">Quellenangabe <span aria-hidden="true">↓</span></a>
+    </nav>
+
+    <section class="section" id="code">
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Code &amp; Website</h2>
           <p class="section-lead">Quellcode und Website-Inhalte stehen unter der BSD 3-Clause License, sofern nicht anders markiert.</p>
         </div>
-        <div class="feature-grid stagger">
-          <article class="feature-card">
-            <h3 class="card-title">Lizenztext</h3>
-            <p class="card-text">Der komplette Lizenztext ist im Repository verlinkt.</p>
-            <p class="card-text"><a href="../LICENSE.txt">LICENSE ansehen</a></p>
-          </article>
-          <article class="feature-card">
-            <h3 class="card-title">Daten (AV-PMTiles)</h3>
-            <p class="card-text">Die PMTiles basieren auf offenen AV-Daten von geodienste.ch; für die Nutzung gelten die kantonalen Nutzungsbedingungen.</p>
-            <p class="card-text"><a href="../DATA_LICENSE.md">DATA_LICENSE.md</a></p>
-            <p class="card-text"><a href="https://geodienste.ch/terms-of-use" target="_blank" rel="noopener">Servicebedingungen geodienste.ch</a></p>
-          </article>
-        </div>
+        <p><a href="../LICENSE.txt">BSD-3-Clause-Lizenztext lesen</a></p>
+        <h3 class="card-title">AV-Daten</h3>
+        <p>Für die AV-Daten von geodienste.ch gelten die kantonalen Nutzungsbedingungen.</p>
+        <p><a href="../DATA_LICENSE.md">Datenlizenz und Quellen</a> · <a href="https://geodienste.ch/terms-of-use" target="_blank" rel="noopener">Servicebedingungen geodienste.ch</a></p>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="attribution">
       <div class="site-container">
         <div class="callout">
-          <h3>Attributionsvorlage</h3>
-          <p>Kopiere die Vorlage in Kartenhinweise oder Projektdokumentationen.</p>
-          <pre class="code-block"><code>Quelle: Amtliche Vermessung (AV) - kantonale Geoinformationsstellen, bezogen via geodienste.ch. Verarbeitung/PMTiles: vectormap.ch.</code></pre>
+          <h3>Quellenangabe für die Hintergrundkarten</h3>
+          <p>Gib die Quellen bei der Verwendung der Karten an.</p>
+          <p id="attribution-text"><a href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">© swisstopo</a> | <a href="https://vectormap.ch/">© vectormap</a> | <a href="https://geodienste.ch/terms-of-use">geodienste.ch</a></p>
+          <button class="page-button page-button--primary license-copy" id="copy-attribution" type="button">Quellenangabe kopieren</button>
+          <p id="copy-status" role="status"></p>
         </div>
       </div>
     </section>
@@ -88,7 +92,6 @@
           <p class="section-lead">Stand und Abdeckung der aktuell bereitgestellten PMTiles.</p>
         </div>
         <ul class="bullet-list">
-          <li><strong>Aufbereitung:</strong> 12.12.2025 08:12</li>
           <li><strong>Bezugsrahmen:</strong> Ausgangsdaten LV95, transformiert nach EPSG:4326 (PMTiles in EPSG:4326)</li>
           <li><strong>Ausgangsformat:</strong> GeoPackage</li>
           <li><strong>Kantone enthalten:</strong> AG, AI, AR, BE, BL, BS, FR, GE, GL, GR, SG, SH, SO, SZ, TG, TI, UR, VS, ZG, ZH</li>
@@ -100,8 +103,8 @@
     <section class="section">
       <div class="site-container">
         <div class="section-heading">
-          <h2 class="section-title">Kantonale Nutzungsbedingungen</h2>
-          <p class="section-lead">Links zu den kantonalen Bedingungen und der opendata.swiss Hinweis je Kanton.</p>
+          <h2 class="section-title" id="data">Kantonale Nutzungsbedingungen</h2>
+          <p class="section-lead">Bedingungen und Hinweise für jeden enthaltenen Kanton.</p>
         </div>
         <div class="table-wrapper">
           <table class="comparison-table">
@@ -221,19 +224,26 @@
   </main>
 
   <footer class="site-footer">
-    <div class="site-container footer-grid">
-      <div class="footer-links">
-        <a href="../dataset/">Datensatz</a>
-        <a href="../styles/">Styles</a>
-        <a href="../maps/">Karten</a>
-        <a href="../licenses/" aria-current="page">Lizenzen &amp; Quellen</a>
-        <a href="../about/">Über Vectormap</a>
-        <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+    <div class="site-footer-inner">
+      <div class="site-footer-main">
+        <div>
+          <a class="site-footer-brand" href="../" aria-label="Vectormap Startseite"><img src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap" width="920" height="356"></a>
+          <p class="site-footer-tagline">Karten. Neu gedacht.</p>
+        </div>
+        <nav class="site-footer-nav" aria-label="Weitere Links">
+          <a href="../dataset/">Datensatz</a>
+          <a href="../styles/">Kartenstile</a>
+          <a href="../maps/">Karten &amp; Module</a>
+          <a href="../licenses/" aria-current="page">Lizenzen &amp; Quellen</a>
+          <a href="../about/">Über Vectormap</a>
+          <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+        </nav>
       </div>
-      <p class="footer-note">Daten basieren auf offenen Geodaten der Schweiz.</p>
-      <p class="footer-note"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a></p>
+      <div class="site-footer-bottom"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a> · Offene Geodaten der Schweiz.</div>
     </div>
   </footer>
+  <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/license-page.js?v=30"></script>
   <script src="../assets/js/pwa-register.js"></script>
 </body>
 </html>

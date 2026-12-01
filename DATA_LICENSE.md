@@ -6,11 +6,10 @@ Plattformhinweis: Servicebedingungen von geodienste.ch: https://geodienste.ch/te
 
 ## Attributionsvorlage
 
-Quelle: Amtliche Vermessung (AV) - kantonale Geoinformationsstellen, bezogen via geodienste.ch. Verarbeitung/PMTiles: vectormap.ch.
+Für die Vectormap-Hintergrundkarten: [© swisstopo](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste) | [© vectormap](https://vectormap.ch/) | [geodienste.ch](https://geodienste.ch/terms-of-use)
 
 ## Metadaten
 
-- Zeitpunkt der Aufbereitung: 12.12.2025 08:12
 - Bezugsrahmen: Ausgangsdaten LV95, transformiert nach EPSG:4326 (PMTiles in EPSG:4326)
 - Ausgangsformat: GeoPackage
 - Kantone enthalten: AG, AI, AR, BE, BL, BS, FR, GE, GL, GR, SG, SH, SO, SZ, TG, TI, UR, VS, ZG, ZH

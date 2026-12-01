@@ -10,16 +10,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
+  <link rel="stylesheet" href="../assets/css/pages.css?v=29">
+  <link rel="stylesheet" href="../assets/css/header.css?v=25">
+  <link rel="stylesheet" href="../assets/css/footer.css?v=1">
   <link rel="icon" type="image/png" href="../assets/images/logo_v.png">
 </head>
 <body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <header class="site-header">
     <div class="site-container header-inner">
       <a class="brand" href="../">
         <img class="brand-logo" src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap Logo">
       </a>
-      <nav class="main-nav">
+      <nav class="main-nav" id="site-nav" aria-label="Hauptnavigation">
         <a href="../">Start</a>
         <a href="../dataset/">Datensatz</a>
         <a href="../styles/">Styles</a>
@@ -27,36 +33,33 @@
         <a href="../licenses/">Lizenzen &amp; Quellen</a>
         <a href="../about/" aria-current="page">Über Vectormap</a>
       </nav>
+      <div class="page-actions">
+        <button class="page-icon" id="theme-toggle" type="button" aria-label="Farbschema wechseln"><svg data-sun hidden viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg data-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A9 9 0 0 1 8.5 3.5 9 9 0 1 0 20.5 15.5Z"/></svg></button>
+        <a class="page-button page-button--primary" href="../maps/map/" target="_blank" rel="noopener">Karte öffnen ↗</a>
+        <button class="page-icon page-menu" id="menu-toggle" type="button" aria-label="Menü" aria-controls="site-nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="hero hero--compact">
-      <div class="site-container hero-grid">
+      <div class="site-container">
         <div class="reveal">
           <p class="eyebrow">Über Vectormap</p>
-          <h1 class="hero-title">Warum Vectormap existiert.</h1>
-          <p class="hero-lead">Vectormap ist aus dem Wunsch entstanden, hochwertige Geodaten der Schweiz frei, transparent und ohne Abhängigkeit von proprietären Plattformen nutzbar zu machen.</p>
-        </div>
-        <div class="hero-card reveal" style="--delay: 0.1s">
-          <ul>
-            <li><strong>Fokus:</strong> Offene Geodaten</li>
-            <li><strong>Schwerpunkt:</strong> Webkartografie &amp; Vektorformate</li>
-            <li><strong>Anspruch:</strong> Performant, klar, nachvollziehbar</li>
-          </ul>
+          <h1 class="hero-title">Offene Geodaten. Frei gestalten.</h1>
+          <p class="hero-lead">Vectormap macht Schweizer Geodaten für offene Webkarten nutzbar.</p>
         </div>
       </div>
     </section>
 
     <section class="section">
       <div class="site-container">
-        <div class="profile-card reveal">
+        <div class="about-profile reveal">
           <div>
             <h2 class="section-title">Fabian Rechsteiner</h2>
             <p class="section-lead">Geoinformatiker mit Fokus auf offene Geodaten, Webkartografie und performante Vektorformate.</p>
           </div>
-          <p>Vectormap ist Teil meines Open-Source-Engagements. Ziel ist es, offene Geodaten so aufzubereiten, dass sie in realen Projekten stabil, nachvollziehbar und professionell eingesetzt werden können.</p>
-          <p>Mehr Hintergründe und aktuelle Stationen findest du auf LinkedIn. Den Code findest du auf GitHub.</p>
+          <p>Vectormap ist Teil meines Open-Source-Engagements für frei nutzbare Geodaten.</p>
           <p>Kontakt per E-Mail: <a href="mailto:info@vectormap.ch">info@vectormap.ch</a>.</p>
           <div class="profile-links">
             <a class="card-link" href="https://www.linkedin.com/in/fabian-rechsteiner/" target="_blank" rel="noopener">LinkedIn</a>
@@ -71,41 +74,32 @@
       <div class="site-container">
         <div class="section-heading">
           <h2 class="section-title">Motivation</h2>
-          <p class="section-lead">Die Motivation entstand in meiner Masterarbeit zum Performancevergleich von Vector-Tiles-Servern.</p>
-          <p>Die Arbeit und weitere Informationen findest du im Repository <a href="https://github.com/FabianRechsteiner/vector-tiles-benchmark" target="_blank" rel="noopener">vector-tiles-benchmark</a>.</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <h3 class="card-title">Transparenz</h3>
-            <p class="card-text">Daten, Verarbeitung und Darstellung bleiben nachvollziehbar.</p>
-          </article>
-          <article class="feature-card">
-            <h3 class="card-title">Unabhängigkeit</h3>
-            <p class="card-text">Keine Plattformbindung, keine versteckten Abhängigkeiten, keine Lizenzfallen.</p>
-          </article>
-          <article class="feature-card">
-            <h3 class="card-title">Qualität</h3>
-            <p class="card-text">Hohe Datenqualität soll auch im Web effizient nutzbar sein.</p>
-          </article>
+          <p class="section-lead">Die Idee entstand während meiner Masterarbeit zum Performancevergleich von Vector-Tiles-Servern. <a href="https://github.com/FabianRechsteiner/vector-tiles-benchmark" target="_blank" rel="noopener">Zur Arbeit auf GitHub</a>.</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="site-container footer-grid">
-      <div class="footer-links">
-        <a href="../dataset/">Datensatz</a>
-        <a href="../styles/">Styles</a>
-        <a href="../maps/">Karten</a>
-        <a href="../licenses/">Lizenzen &amp; Quellen</a>
-        <a href="../about/" aria-current="page">Über Vectormap</a>
-        <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+    <div class="site-footer-inner">
+      <div class="site-footer-main">
+        <div>
+          <a class="site-footer-brand" href="../" aria-label="Vectormap Startseite"><img src="../assets/images/logo_vectormap_transparent.png" alt="Vectormap" width="920" height="356"></a>
+          <p class="site-footer-tagline">Karten. Neu gedacht.</p>
+        </div>
+        <nav class="site-footer-nav" aria-label="Weitere Links">
+          <a href="../dataset/">Datensatz</a>
+          <a href="../styles/">Kartenstile</a>
+          <a href="../maps/">Karten &amp; Module</a>
+          <a href="../licenses/">Lizenzen &amp; Quellen</a>
+          <a href="../about/" aria-current="page">Über Vectormap</a>
+          <a href="https://github.com/FabianRechsteiner" target="_blank" rel="noopener">GitHub</a>
+        </nav>
       </div>
-      <p class="footer-note">Daten basieren auf offenen Geodaten der Schweiz.</p>
-      <p class="footer-note"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a></p>
+      <div class="site-footer-bottom"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a> · Offene Geodaten der Schweiz.</div>
     </div>
   </footer>
+  <script src="../assets/js/navigation.js"></script>
   <script src="../assets/js/pwa-register.js"></script>
 </body>
 </html>
