@@ -5,3 +5,29 @@ body { background: #e7f2ee; }
 .maplibregl-map .maplibregl-ctrl-group button:hover { background-color: #e7f2ee; }
 .maplibregl-map .maplibregl-ctrl-attrib { border-radius: 8px 0 0 0; }
 @media (prefers-reduced-motion: reduce) { .maplibregl-map * { scroll-behavior: auto !important; } }
+
+/* The popup is a sibling of the clipped MapLibre button group. */
+.vectormap-3d-control { position: relative; }
+.vectormap-3d-control button svg { display: block; margin: auto; }
+.vectormap-3d-control .vm-3d-toggle[aria-pressed="true"] { color: #245f52; background: #d8eee7; }
+.vectormap-3d-control .vm-3d-options[hidden],
+.vectormap-3d-control .vm-3d-settings[hidden] { display: none; }
+.vm-3d-settings {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 100%;
+  width: min(178px, calc(100vw - 64px));
+  padding: 10px 12px;
+  color: #142e28;
+  background: #fff;
+  border-radius: 8px 0 8px 8px;
+  box-shadow: 0 6px 20px #102c2730;
+  font: 13px/1.4 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.vm-3d-settings label { display: flex; align-items: center; gap: 7px; min-height: 30px; cursor: pointer; }
+.vm-3d-settings input { accent-color: #2d6361; }
+.vm-3d-status { display: block; color: #365950; }
+.vm-3d-status:empty { display: none; }
+@media (hover: none) { .vm-3d-settings label { min-height: 42px; } }

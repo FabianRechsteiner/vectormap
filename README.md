@@ -4,6 +4,12 @@
 - Daten-Lizenz: siehe DATA_LICENSE.md
 - Quellenangabe erforderlich (kantonal unterschiedlich), siehe Tabelle in DATA_LICENSE.md
 
+## 3D-Modus der Hauptkarte
+
+In der Einzelkarte unter `maps/map/` schaltet der Würfel rechts in die 3D-Ansicht. Im Untermenü lassen sich Gebäude und Bäume separat ein- und ausschalten. Es öffnet sich mit der Maus beim Darüberfahren, auf Touchgeräten mit der Optionstaste unter dem Würfel. Die Einzelkarte lädt Höhen- und 3D-Daten erst, wenn der Modus eingeschaltet ist. Der Kartenvergleich bleibt unabhängig davon.
+
+`assets/js/modules/three-d-control.js` registriert das Bedienelement; `basemap-3d.mjs` verwaltet die 3D Tiles. Die 2D-Grundkarte und ihre Bedienelemente bleiben erhalten. Gelände und Relief stammen von Mapterhorn, die 3D-Modelle von swisstopo. Für die mitgelieferten swisstopo-Tilesets ist die bei Winterthur und Lauterbrunnen getestete Höheneinstellung hinterlegt; weitere Tilesets behalten standardmässig ihre normale ECEF-Höhenumrechnung.
+
 ## PWA
 
 Die Website unterstuetzt eine schlanke Progressive-Web-App-Basis:
