@@ -13,7 +13,9 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
   const active = new Map();
   const enabled = Object.fromEntries(Object.keys(tilesets).map(key => [key, true]));
   let terrain = true, gone = false, generation = 0;
-  const beforeId = beforeLayer ?? map.getStyle().layers.find(layer => layer.type === 'symbol')?.id;
+  // MapLibre symbols do not depth-test against Three.js geometry. Draw the
+  // models after the basemap so only their on-screen silhouettes cover labels.
+  const beforeId = beforeLayer;
   const clear = (key) => {
     const entry = active.get(key);
     if (!entry) return;
