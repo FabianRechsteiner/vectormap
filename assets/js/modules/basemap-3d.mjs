@@ -1,3 +1,5 @@
+import { inspectBuildings } from "./building-inspector.mjs";
+
 export const sources3D = Object.freeze({
   buildings: { zoom: 14, title: 'Gebäude', errorTarget: 18, heightMode: 'orthometric-ecef', url: 'https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json' },
   vegetation: { zoom: 15, title: 'Vegetation', errorTarget: 4, heightMode: 'orthometric-ecef', url: 'https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/tileset.json' }
@@ -16,9 +18,11 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
   // MapLibre symbols do not depth-test against Three.js geometry. Draw the
   // models after the basemap so only their on-screen silhouettes cover labels.
   const beforeId = beforeLayer;
+  const inspector = tilesets.buildings ? inspectBuildings(map, () => active.get("buildings")) : null;
   const clear = (key) => {
     const entry = active.get(key);
     if (!entry) return;
+    if (key === "buildings") inspector?.clear();
     active.delete(key);
     if (!entry.layer.isDestroyed()) entry.layer.destroy();
   };
@@ -85,6 +89,8 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
             return;
           }
           const renderer = asset.getTilesRenderer();
+          entry.group = renderer.group;
+          entry.visible = new Set([...renderer.visibleTiles].map(tile => tile.engineData?.scene).filter(Boolean));
           renderer.errorTarget = data.errorTarget ?? 16;
           renderer.loadSiblings = false;
           if (renderer.downloadQueue) renderer.downloadQueue.maxJobsPerOrigin = 6;
@@ -94,8 +100,14 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
           renderer.addEventListener('tile-visibility-change', event => {
             if (active.get(key) !== entry) return;
             entry.visible ??= new Set();
-            if (event.visible && event.scene) entry.visible.add(event.scene);
-            else entry.visible.delete(event.scene);
+            if (event.visible && event.scene) {
+              entry.visible.add(event.scene);
+              if (key === 'buildings') inspector?.showRoot();
+            }
+            else {
+              entry.visible.delete(event.scene);
+              if (key === "buildings") inspector?.hideRoot(event.scene);
+            }
             onState(key, entry.visible.size ? 'Modelle im Ausschnitt' : 'Keine Modelle im Ausschnitt');
           });
           renderer.addEventListener('load-error', event => {
@@ -127,6 +139,7 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
     generation++;
     map.off('moveend', sync);
     map.off('remove', dispose);
+    inspector?.destroy();
     for (const key of active.keys()) clear(key);
     for (const manager of managers.values()) manager.destroy();
     managers.clear();
