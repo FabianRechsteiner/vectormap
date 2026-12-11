@@ -24,7 +24,14 @@ const label = (table, code) => valid(code) ? table[code] ?? 'Code ' + code : und
 const heating = (a, suffix) => [label(HEAT,a['gwaerzh'+suffix]),
   Number(a['genh'+suffix]) === 7500 ? undefined : label(ENERGY,a['genh'+suffix])].filter(Boolean).join(' · ');
 
-export function inspectBuildings(map, getLayer) {
+const uuid = value => {
+  const id = String(value ?? '').trim().replace(/^\{(.+)\}$/, '$1').toLowerCase();
+  return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ? id : null;
+};
+const gmlId = value => typeof value === 'string' && /^[\w.:-]{1,120}$/.test(value) ? 'gml:' + value : null;
+const featureId = data => uuid(data.UUID) ?? gmlId(data['gml:id']);
+
+export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   const panel = control('section', '', 'vm-building-info');
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Gebäudeinformationen');
@@ -42,7 +49,7 @@ export function inspectBuildings(map, getLayer) {
   const meshIndex = new WeakMap(), hits = [];
   // Rank visible intersections ourselves: the renderer also tracks active but hidden tiles.
   ray.firstHitOnly = false;
-  let overlays = [], selection, pending, anchor, hoverFrame, hoverPoint;
+  let overlays = [], selection, pending, anchor, hoverFrame, hoverPoint, restoreId;
   let hoverX, hoverY, lastHover = 0, layoutFrame, hoverHit, clickRetry;
   const touchPointers = new Set();
   let hold, recentTouch;
@@ -114,8 +121,12 @@ export function inspectBuildings(map, getLayer) {
     map.off('render',clickRetry);
     clickRetry = undefined;
   }
-  function clear() {
+  function clear(publish = true) {
     cancelClickRetry();
+    if (publish) {
+      restoreId = undefined;
+      onSelection(null);
+    }
     pending?.abort();
     pending = undefined;
     selection = undefined;
@@ -166,6 +177,9 @@ export function inspectBuildings(map, getLayer) {
     const batch = batchId(attr,hit.face.a);
     if (batch === undefined || batch !== batchId(attr,hit.face.b) || batch !== batchId(attr,hit.face.c)) return null;
     if (!metadata) return true;
+    return readFeature(root,batch);
+  }
+  function readFeature(root,batch) {
     let data;
     try { data = root.batchTable?.getDataFromId(batch); } catch { /* The face can still be marked. */ }
     data ??= {};
@@ -226,10 +240,12 @@ export function inspectBuildings(map, getLayer) {
     }
     map.triggerRepaint();
   }
-  async function open(found) {
-    clear();
+  async function open(found, restored = false) {
+    clear(false);
+    if (!restored) restoreId = undefined;
     selection = found;
     mark(found);
+    onSelection(featureId(found.info));
     const {info} = found;
     if (!info.egid) { display(info,null,'Keine EGID im 3D-Modell vorhanden.'); return; }
     if (cache.has(info.egid)) { const data = cache.get(info.egid); display(info,data,data ? '' : 'Kein GWR-Eintrag gefunden.'); return; }
@@ -289,6 +305,33 @@ export function inspectBuildings(map, getLayer) {
       result = nearestVisible();
     }
     return result && identify(result.hit,result.root,false) ? result : null;
+  }
+  function restoreFromRoot(root) {
+    if (!restoreId || !root || selection || !root.batchTable) return;
+    const byGml = restoreId.startsWith('gml:');
+    let ids;
+    try { ids = root.batchTable.getPropertyArray(byGml ? 'gml:id' : 'UUID'); } catch { return; }
+    if (!Array.isArray(ids)) return;
+    const normalize = byGml ? gmlId : uuid;
+    const batch = ids.findIndex(id => normalize(id) === (byGml ? restoreId : restoreId.toLowerCase()));
+    if (batch < 0 || !indexTile(root).has(batch)) return;
+    const found = readFeature(root,batch);
+    const lng = Number(found.info.Longitude), lat = Number(found.info.Latitude);
+    const point = valid(found.info.Longitude) && valid(found.info.Latitude) &&
+      Math.abs(lng) <= 180 && Math.abs(lat) <= 90 ? map.project?.([lng,lat]) : null;
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    anchor = {
+      x: Number.isFinite(point?.x) ? Math.max(0,Math.min(width,point.x)) : width / 2,
+      y: Number.isFinite(point?.y) ? Math.max(0,Math.min(height,point.y)) : height / 2,
+      mobile: Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    };
+    void open(found,true);
+  }
+  function restoreFromVisible() {
+    for (const root of getLayer()?.visible ?? []) {
+      restoreFromRoot(root);
+      if (selection) break;
+    }
   }
   function resetCursor() {
     if (hoverFrame) cancelAnimationFrame(hoverFrame);
@@ -398,7 +441,7 @@ export function inspectBuildings(map, getLayer) {
          Math.hypot(event.clientX - recentTouch.x,event.clientY - recentTouch.y) < 24)) event.preventDefault();
   }
   const escape = event => { if (event.key === 'Escape' && selection) clear(); };
-  closeButton.addEventListener('click',clear);
+  closeButton.addEventListener('click',() => clear());
   panel.addEventListener('keydown',escape);
   canvas.addEventListener('keydown',escape);
   canvas.addEventListener('pointermove',hover,{passive:true});
@@ -414,10 +457,26 @@ export function inspectBuildings(map, getLayer) {
   map.on('click',click);
   return {
     clear() { resetTouch(); clear(); resetCursor(); },
-    showRoot() { hoverHit=undefined; hoverX=hoverY=undefined; },
-    hideRoot(root) { if (selection?.root === root) clear(); resetCursor(); },
+    restore(id) {
+      if (!id) { clear(); return; }
+      if (selection && featureId(selection.info) === id) return;
+      clear(false);
+      restoreId = id;
+      restoreFromVisible();
+    },
+    showRoot(root) {
+      hoverHit=undefined; hoverX=hoverY=undefined;
+      restoreFromRoot(root);
+    },
+    hideRoot(root) {
+      if (selection?.root === root) {
+        if (restoreId) { clear(false); restoreFromVisible(); }
+        else clear();
+      }
+      resetCursor();
+    },
     destroy() {
-      clear();
+      clear(false);
       map.off('click',click);
       resetCursor();
       canvas.removeEventListener('keydown',escape);
