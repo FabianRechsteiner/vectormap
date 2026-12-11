@@ -3,6 +3,18 @@
   const baseMap = modules?.baseMap;
   if (!baseMap?.registerControl || modules.threeDControlRegistered) return;
   modules.threeDControlRegistered = true;
+  const controlsByMap = new WeakMap();
+  modules.threeDState = {
+    get(map) {
+      const control = controlsByMap.get(map);
+      return control?.enabled ? { ...control.layers, building: control.selectedBuilding } : null;
+    },
+    restore(map, state) {
+      const control = controlsByMap.get(map);
+      if (control && state) control.restore(state);
+    }
+  };
+  const notifyChange = () => window.dispatchEvent(new CustomEvent('vectormap:3d-change'));
 
   const moduleUrl = document.currentScript.src;
   const TERRAIN = 'vm-terrain';
@@ -30,8 +42,10 @@
   class ThreeDControl {
     onAdd(map) {
       this.map = map;
+      controlsByMap.set(map,this);
       this.layers = { buildings: true, vegetation: true };
       this.enabled = false;
+      this.selectedBuilding = null;
       this.revision = 0;
       this.events = new AbortController();
       this.reliefVisibility = new Map();
@@ -88,6 +102,8 @@
         if (!Object.hasOwn(this.layers, key)) return;
         this.layers[key] = event.target.checked;
         this.engine?.setEnabled(key, this.layers[key]);
+        if (key === 'buildings' && !this.layers[key]) this.selectedBuilding = null;
+        notifyChange();
       });
 
       this.onStyle = () => {
@@ -109,6 +125,21 @@
         this.modeObserver.observe(this.root, { attributes: true, attributeFilter: ['data-mode'] });
       }
       return this.container;
+    }
+
+    restore(state) {
+      this.selectedBuilding = state.buildings === false ? null : state.building ?? null;
+      for (const input of this.panel.querySelectorAll('[data-tileset]')) {
+        const key = input.dataset.tileset;
+        this.layers[key] = input.checked = state[key] !== false;
+        this.engine?.setEnabled(key,this.layers[key]);
+      }
+      // The link already contains the requested camera; activation must not change it.
+      if (!this.enabled) this.setEnabled(true, false);
+      else {
+        this.engine?.restoreBuilding(this.selectedBuilding);
+        notifyChange();
+      }
     }
 
     setPanel(open) {
@@ -137,10 +168,12 @@
         if (moveCamera && this.previousPitch < 40) this.map.easeTo({ pitch: 48, duration: 450 });
         this.updateStatus();
       } else {
+        this.selectedBuilding = null;
         this.setPanel(false);
         this.detach();
         if (moveCamera) this.map.easeTo({ pitch: this.previousPitch, duration: 380 });
       }
+      notifyChange();
     }
 
     async attach() {
@@ -164,6 +197,13 @@
         }, layers.find(layer => ['line', 'symbol'].includes(layer.type))?.id);
         this.engine = installBasemap3D(map, {
           loadRenderer,
+          initialBuilding: this.selectedBuilding,
+          onBuildingSelection: id => {
+            if (this.selectedBuilding !== id) {
+              this.selectedBuilding = id;
+              notifyChange();
+            }
+          },
           status: (message, error) => {
             this.error = true;
             this.status.textContent = 'Ein Teil der 3D-Daten ist gerade nicht verfügbar.';
@@ -197,6 +237,7 @@
     }
 
     onRemove() {
+      controlsByMap.delete(this.map);
       this.enabled = false;
       this.events.abort();
       this.modeObserver?.disconnect();

@@ -75,8 +75,10 @@
       };
 
       button.addEventListener("click", async () => {
-        const url = window.location.href;
         try {
+          // Read the current camera even when moveend has not yet updated the address bar.
+          moduleState.compareState?.syncUrl?.();
+          const url = window.location.href;
           if (navigator.share && window.matchMedia?.("(max-width: 900px)")?.matches) {
             await navigator.share({ title: document.title, url });
             button.setAttribute("title", settings.sharedTitle);

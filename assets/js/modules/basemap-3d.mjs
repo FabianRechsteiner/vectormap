@@ -1,3 +1,5 @@
+import { inspectBuildings } from "./building-inspector.mjs";
+
 export const sources3D = Object.freeze({
   buildings: { zoom: 14, title: 'Gebäude', errorTarget: 18, heightMode: 'orthometric-ecef', url: 'https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json' },
   vegetation: { zoom: 15, title: 'Vegetation', errorTarget: 4, heightMode: 'orthometric-ecef', url: 'https://3d.geo.admin.ch/ch.swisstopo.vegetation.3d/v1/tileset.json' }
@@ -5,7 +7,7 @@ export const sources3D = Object.freeze({
 
 /** Attach to an already loaded map using the accompanying style. Reattach after setStyle(). */
 export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilesets = sources3D, onState = () => {},
-  managerOptions,
+  managerOptions, initialBuilding, onBuildingSelection,
   terrainSource = 'vm-terrain', beforeLayer, loadRenderer = () => import('maplibre-gl-three') } = {}) {
   const managers = new Map();
   const starting = new Map();
@@ -16,9 +18,12 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
   // MapLibre symbols do not depth-test against Three.js geometry. Draw the
   // models after the basemap so only their on-screen silhouettes cover labels.
   const beforeId = beforeLayer;
-  const clear = (key) => {
+  const inspector = tilesets.buildings ? inspectBuildings(map, () => active.get("buildings"), onBuildingSelection) : null;
+  if (initialBuilding) inspector?.restore(initialBuilding);
+  const clear = (key, resetting = false) => {
     const entry = active.get(key);
     if (!entry) return;
+    if (key === "buildings" && !resetting) inspector?.clear();
     active.delete(key);
     if (!entry.layer.isDestroyed()) entry.layer.destroy();
   };
@@ -85,6 +90,8 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
             return;
           }
           const renderer = asset.getTilesRenderer();
+          entry.group = renderer.group;
+          entry.visible = new Set([...renderer.visibleTiles].map(tile => tile.engineData?.scene).filter(Boolean));
           renderer.errorTarget = data.errorTarget ?? 16;
           renderer.loadSiblings = false;
           if (renderer.downloadQueue) renderer.downloadQueue.maxJobsPerOrigin = 6;
@@ -94,10 +101,17 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
           renderer.addEventListener('tile-visibility-change', event => {
             if (active.get(key) !== entry) return;
             entry.visible ??= new Set();
-            if (event.visible && event.scene) entry.visible.add(event.scene);
-            else entry.visible.delete(event.scene);
+            if (event.visible && event.scene) {
+              entry.visible.add(event.scene);
+              if (key === 'buildings') inspector?.showRoot(event.scene);
+            }
+            else {
+              entry.visible.delete(event.scene);
+              if (key === "buildings") inspector?.hideRoot(event.scene);
+            }
             onState(key, entry.visible.size ? 'Modelle im Ausschnitt' : 'Keine Modelle im Ausschnitt');
           });
+          if (key === 'buildings') for (const root of entry.visible) inspector?.showRoot(root);
           renderer.addEventListener('load-error', event => {
             if (active.get(key) !== entry) return;
             if (!entry.visible?.size) onState(key, 'Kachelladefehler');
@@ -127,7 +141,8 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
     generation++;
     map.off('moveend', sync);
     map.off('remove', dispose);
-    for (const key of active.keys()) clear(key);
+    inspector?.destroy();
+    for (const key of active.keys()) clear(key,true);
     for (const manager of managers.values()) manager.destroy();
     managers.clear();
   }
@@ -138,9 +153,11 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
     beforeId,
     getManager(mode = 'ellipsoidal-ecef') { return managers.get(mode); },
     setTerrain,
+    restoreBuilding(id) { inspector?.restore(id); },
     setEnabled(key, on) {
       if (!Object.hasOwn(tilesets, key)) throw new Error('Unbekannter 3D-Layer: ' + key);
       enabled[key] = Boolean(on);
+      if (key === 'buildings' && !enabled[key] && !active.has(key)) inspector?.clear();
       void sync();
     },
     dispose
