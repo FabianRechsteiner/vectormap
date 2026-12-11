@@ -81,6 +81,10 @@
       visibleControls: parseList(params, "ctl"),
       month: month || null,
       mode: mode || null,
+      threeD: params.get("3d") === "1" ? {
+        buildings: params.get("3db") !== "0",
+        vegetation: params.get("3dt") !== "0"
+      } : null,
       searchQuery: searchQuery || null
     };
   };
@@ -127,6 +131,11 @@
     }
     if (typeof state.mode === "string" && state.mode.trim()) {
       params.set("mode", state.mode.trim());
+    }
+    if (state.threeD && state.mode === "normal") {
+      params.set("3d", "1");
+      if (state.threeD.buildings === false) params.set("3db", "0");
+      if (state.threeD.vegetation === false) params.set("3dt", "0");
     }
     if (typeof state.searchQuery === "string" && state.searchQuery.trim()) {
       params.set("q", state.searchQuery.trim());

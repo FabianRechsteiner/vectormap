@@ -145,6 +145,7 @@
       style: moduleState.basemapState?.getActiveNormalBasemapId?.() === "vectormap.gta" ? "gta" : null,
       visibleControls: getVisibleControls(),
       mode: currentMode,
+      threeD: currentMode === "normal" ? moduleState.threeDState?.get(activeMap) : null,
       searchQuery: moduleState.searchState?.query || null,
       overlayIds: moduleState.ogcState?.serializeOverlayIds?.() || []
     });
@@ -235,6 +236,7 @@
   };
 
   moduleState.compareState = moduleState.compareState || {};
+  moduleState.compareState.syncUrl = updateUrlState;
   moduleState.compareState.getMode = () => currentMode;
   moduleState.compareState.getActiveMap = () => getActiveMap();
 
@@ -533,6 +535,7 @@
       hash: false,
       pitchWithRotate: parseBoolean(readValue("pitchWithRotate"), true)
     };
+    let initialThreeD = null;
     stateEnabled = parseBoolean(readValue("hash"), true);
     if (stateEnabled && moduleState.urlState) {
       const parsedState = moduleState.urlState.parse(window.location.search);
@@ -549,6 +552,7 @@
         moduleState.searchState.query = parsedState.searchQuery;
       }
       parseControlState(parsedState.visibleControls);
+      initialThreeD = parsedState.threeD;
     }
 
     try {
@@ -729,6 +733,9 @@
     window.addEventListener("vectormap:basemap-change", () => {
       updateUrlState();
     });
+    window.addEventListener("vectormap:3d-change", () => {
+      updateUrlState();
+    });
     window.addEventListener("vectormap:search-change", () => {
       updateUrlState();
     });
@@ -737,6 +744,9 @@
     });
 
     applyMode(initialMode, { preserveCamera: false });
+    if (currentMode === "normal" && initialThreeD) {
+      moduleState.threeDState?.restore(normalMap, initialThreeD);
+    }
     updateUrlState();
     updateToggleButtons();
     window.dispatchEvent(

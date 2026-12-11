@@ -3,6 +3,18 @@
   const baseMap = modules?.baseMap;
   if (!baseMap?.registerControl || modules.threeDControlRegistered) return;
   modules.threeDControlRegistered = true;
+  const controlsByMap = new WeakMap();
+  modules.threeDState = {
+    get(map) {
+      const control = controlsByMap.get(map);
+      return control?.enabled ? { ...control.layers } : null;
+    },
+    restore(map, state) {
+      const control = controlsByMap.get(map);
+      if (control && state) control.restore(state);
+    }
+  };
+  const notifyChange = () => window.dispatchEvent(new CustomEvent('vectormap:3d-change'));
 
   const moduleUrl = document.currentScript.src;
   const TERRAIN = 'vm-terrain';
@@ -30,6 +42,7 @@
   class ThreeDControl {
     onAdd(map) {
       this.map = map;
+      controlsByMap.set(map,this);
       this.layers = { buildings: true, vegetation: true };
       this.enabled = false;
       this.revision = 0;
@@ -88,6 +101,7 @@
         if (!Object.hasOwn(this.layers, key)) return;
         this.layers[key] = event.target.checked;
         this.engine?.setEnabled(key, this.layers[key]);
+        notifyChange();
       });
 
       this.onStyle = () => {
@@ -109,6 +123,17 @@
         this.modeObserver.observe(this.root, { attributes: true, attributeFilter: ['data-mode'] });
       }
       return this.container;
+    }
+
+    restore(state) {
+      for (const input of this.panel.querySelectorAll('[data-tileset]')) {
+        const key = input.dataset.tileset;
+        this.layers[key] = input.checked = state[key] !== false;
+        this.engine?.setEnabled(key,this.layers[key]);
+      }
+      // The link already contains the requested camera; activation must not change it.
+      if (!this.enabled) this.setEnabled(true, false);
+      else notifyChange();
     }
 
     setPanel(open) {
@@ -141,6 +166,7 @@
         this.detach();
         if (moveCamera) this.map.easeTo({ pitch: this.previousPitch, duration: 380 });
       }
+      notifyChange();
     }
 
     async attach() {
@@ -197,6 +223,7 @@
     }
 
     onRemove() {
+      controlsByMap.delete(this.map);
       this.enabled = false;
       this.events.abort();
       this.modeObserver?.disconnect();
