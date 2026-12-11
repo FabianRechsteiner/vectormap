@@ -4,6 +4,7 @@ const HEAT = {7400:'Kein Wärmeerzeuger',7410:'Wärmepumpe',7411:'Wärmepumpe',7
 const ENERGY = {7501:'Luft',7510:'Erdwärme',7511:'Erdwärmesonde',7512:'Erdregister',7513:'Wasser',7520:'Gas',7530:'Heizöl',7540:'Holz',7541:'Stückholz',7542:'Pellets',7543:'Holzschnitzel',7550:'Abwärme',7560:'Strom',7570:'Solare Wärme',7580:'Fernwärme',7581:'Fernwärme (Hochtemperatur)',7582:'Fernwärme (Niedertemperatur)',7598:'Unbestimmt',7599:'Andere Energiequelle'};
 const GWR = 'https://api3.geo.admin.ch/rest/services/ech/MapServer/';
 const GWR_LAYER = 'ch.bfs.gebaeude_wohnungs_register';
+const HOLD_MS = 480, HOLD_SLOP = 10;
 const control = (tag, text, className) => {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
@@ -43,6 +44,8 @@ export function inspectBuildings(map, getLayer) {
   ray.firstHitOnly = false;
   let overlays = [], selection, pending, anchor, hoverFrame, hoverPoint;
   let hoverX, hoverY, lastHover = 0, layoutFrame, hoverHit, clickRetry;
+  const touchPointers = new Set();
+  let hold, recentTouch;
   function queuePlace() {
     if (layoutFrame) return;
     layoutFrame=requestAnimationFrame(() => { layoutFrame=undefined; placePanel(); });
@@ -51,6 +54,25 @@ export function inspectBuildings(map, getLayer) {
   function placePanel() {
     if (panel.hidden || !anchor) return;
     const rect = container.getBoundingClientRect();
+    panel.classList.toggle('vm-building-mobile',anchor.mobile);
+    if (anchor.mobile) {
+      panel.style.removeProperty('left');
+      panel.style.removeProperty('top');
+      // Keep attribution, logos and other controls already at the foot of the map accessible.
+      const width = panel.offsetWidth;
+      const start = rect.left + (rect.width - width) / 2, end = start + width;
+      let inset = 10;
+      for (const el of container.querySelectorAll('.maplibregl-ctrl-bottom-left > *, .maplibregl-ctrl-bottom-right > *')) {
+        if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+        const b = el.getBoundingClientRect();
+        if (b.width && b.height && b.right > start && b.left < end && b.bottom > rect.top) {
+          inset = Math.max(inset,rect.bottom - b.top + 8);
+        }
+      }
+      panel.style.setProperty('--vm-building-bottom',inset+'px');
+      panel.classList.add('vm-building-placed');
+      return;
+    }
     const margin = 10, gap = 16, w = panel.offsetWidth, h = panel.offsetHeight;
     const clamp = (v, upper) => Math.max(margin, Math.min(v, upper - margin));
     const blocks = [...(container.closest('#compare-root') ?? container)
@@ -291,41 +313,89 @@ export function inspectBuildings(map, getLayer) {
     }
     hoverFrame=requestAnimationFrame(update);
   }
-  function select(point, allowHover) {
+  function select(point, allowHover, mobile = false) {
     const cached = allowHover && hoverHit && !map.isMoving?.() && getLayer()?.visible?.has(hoverHit.root)
       && Math.abs(point.x-hoverX) < 0.75 && Math.abs(point.y-hoverY) < 0.75;
     const result = cached ? hoverHit : pick(point,true);
     const found = result && identify(result.hit,result.root);
     if (!found) return false;
-    anchor = {x:point.x,y:point.y};
+    anchor = {x:point.x,y:point.y,mobile};
     if (selection?.root === found.root && selection.batch === found.batch) {
       queuePlace();
       map.triggerRepaint();
     } else void open(found);
     return true;
   }
-  function click(event) {
-    if (event.originalEvent?.defaultPrevented || panel.contains(event.originalEvent?.target)) return;
+  function choose(point, mobile) {
     cancelClickRetry();
-    if (select(event.point,true)) return;
+    if (select(point,!mobile,mobile)) return;
     clear();
     if (!getLayer()) return;
     // A queued camera/tile update can finish just after the pointer event.
     // Retry at that frame once, without waiting for a map movement or GWR.
-    const point = {x:event.point.x,y:event.point.y};
     clickRetry = () => {
       cancelClickRetry();
-      if (!map.isMoving?.()) select(point,false);
+      if (!map.isMoving?.()) select(point,false,mobile);
     };
     map.on('render',clickRetry);
     map.triggerRepaint();
   }
+  function click(event) {
+    const original = event.originalEvent;
+    if (original?.defaultPrevented || panel.contains(original?.target)) return;
+    // Touch-generated compatibility clicks must neither select nor close the long-press result.
+    if (original?.pointerType === 'touch' || original?.sourceCapabilities?.firesTouchEvents) return;
+    if (!original?.pointerType && recentTouch && performance.now() - recentTouch.at < 700 &&
+        Math.hypot(original?.clientX - recentTouch.x,original?.clientY - recentTouch.y) < 24) return;
+    choose({x:event.point.x,y:event.point.y},false);
+  }
+  function cancelHold() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    hold = undefined;
+  }
   function onMoveStart() {
+    cancelHold();
     cancelClickRetry();
     resetCursor();
   }
-  function pointerDown(event) {
-    if (event.pointerType !== 'mouse') resetCursor();
+  function onResize() {
+    onMoveStart();
+    queuePlace();
+  }
+  function touchStart(event) {
+    if (event.pointerType !== 'touch') return;
+    touchPointers.add(event.pointerId);
+    if (touchPointers.size > 1) cancelHold();
+    if (event.target !== canvas || touchPointers.size !== 1 || !event.isPrimary ||
+        !getLayer() || map.isMoving?.()) return;
+    resetCursor();
+    const press = {id:event.pointerId,x:event.clientX,y:event.clientY};
+    press.timer = setTimeout(() => {
+      if (hold !== press || touchPointers.size !== 1 || !getLayer() || map.isMoving?.()) return;
+      const box = canvas.getBoundingClientRect();
+      choose({x:press.x-box.left,y:press.y-box.top},true);
+    },HOLD_MS);
+    hold = press;
+  }
+  function touchMove(event) {
+    if (hold?.id === event.pointerId &&
+        Math.hypot(event.clientX - hold.x,event.clientY - hold.y) > HOLD_SLOP) cancelHold();
+  }
+  function touchEnd(event) {
+    if (!touchPointers.delete(event.pointerId)) return;
+    if (event.type === 'pointerup') recentTouch = {x:event.clientX,y:event.clientY,at:performance.now()};
+    if (hold?.id === event.pointerId) cancelHold();
+  }
+  function resetTouch() {
+    touchPointers.clear();
+    recentTouch = undefined;
+    cancelHold();
+  }
+  function touchContextMenu(event) {
+    if (hold || (event.pointerType === 'touch' && getLayer()) ||
+        (!event.pointerType && recentTouch && performance.now() - recentTouch.at < 700 &&
+         Math.hypot(event.clientX - recentTouch.x,event.clientY - recentTouch.y) < 24)) event.preventDefault();
   }
   const escape = event => { if (event.key === 'Escape' && selection) clear(); };
   closeButton.addEventListener('click',clear);
@@ -333,12 +403,17 @@ export function inspectBuildings(map, getLayer) {
   canvas.addEventListener('keydown',escape);
   canvas.addEventListener('pointermove',hover,{passive:true});
   canvas.addEventListener('pointerleave',resetCursor);
-  canvas.addEventListener('pointerdown',pointerDown);
+  canvas.addEventListener('contextmenu',touchContextMenu);
+  document.addEventListener('pointerdown',touchStart,{capture:true,passive:true});
+  document.addEventListener('pointermove',touchMove,{capture:true,passive:true});
+  document.addEventListener('pointerup',touchEnd,{capture:true,passive:true});
+  document.addEventListener('pointercancel',touchEnd,{capture:true,passive:true});
+  window.addEventListener('blur',resetTouch);
   map.on('movestart',onMoveStart);
-  map.on('resize',onMoveStart);
+  map.on('resize',onResize);
   map.on('click',click);
   return {
-    clear() { clear(); resetCursor(); },
+    clear() { resetTouch(); clear(); resetCursor(); },
     showRoot() { hoverHit=undefined; hoverX=hoverY=undefined; },
     hideRoot(root) { if (selection?.root === root) clear(); resetCursor(); },
     destroy() {
@@ -348,9 +423,15 @@ export function inspectBuildings(map, getLayer) {
       canvas.removeEventListener('keydown',escape);
       canvas.removeEventListener('pointermove',hover);
       canvas.removeEventListener('pointerleave',resetCursor);
-      canvas.removeEventListener('pointerdown',pointerDown);
+      canvas.removeEventListener('contextmenu',touchContextMenu);
+      document.removeEventListener('pointerdown',touchStart,true);
+      document.removeEventListener('pointermove',touchMove,true);
+      document.removeEventListener('pointerup',touchEnd,true);
+      document.removeEventListener('pointercancel',touchEnd,true);
+      window.removeEventListener('blur',resetTouch);
+      resetTouch();
       map.off('movestart',onMoveStart);
-      map.off('resize',onMoveStart);
+      map.off('resize',onResize);
       layout.disconnect();
       if (layoutFrame) cancelAnimationFrame(layoutFrame);
       container.removeEventListener('change',queuePlace);
