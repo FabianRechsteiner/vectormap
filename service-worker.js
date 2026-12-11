@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v34";
+const CACHE_VERSION = "vectormap-v36";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -34,6 +34,7 @@ const PRECACHE_URLS = [
   "./assets/css/header.css?v=25",
   "./assets/css/footer.css?v=1",
   "./assets/css/map-ui.css?v=22",
+  "./assets/css/map-ui.css?v=23",
   "./assets/css/home.css?v=29",
   "./assets/js/theme.js",
   "./assets/js/navigation.js",
@@ -58,6 +59,8 @@ const PRECACHE_URLS = [
   "./assets/js/modules/compare-map.js",
   "./assets/js/modules/ogc-control.js",
   "./assets/js/modules/share-control.js",
+  "./assets/js/modules/three-d-control.js",
+  "./assets/js/modules/basemap-3d.mjs",
   "./assets/images/logo_v.png",
   "./assets/images/gta-preview.jpg"
 ];
@@ -73,6 +76,7 @@ const isAppShellRequest = (request) => {
   return (
     url.pathname.endsWith(".html") ||
     url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".mjs") ||
     url.pathname.endsWith(".css") ||
     url.pathname.endsWith(".json") ||
     url.pathname.endsWith(".geojson") ||

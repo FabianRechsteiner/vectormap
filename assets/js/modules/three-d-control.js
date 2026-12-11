@@ -1,0 +1,217 @@
+(() => {
+  const modules = window.vectormapModules;
+  const baseMap = modules?.baseMap;
+  if (!baseMap?.registerControl || modules.threeDControlRegistered) return;
+  modules.threeDControlRegistered = true;
+
+  const moduleUrl = document.currentScript.src;
+  const TERRAIN = 'vm-terrain';
+  const RELIEF = 'vm-relief';
+  const HILLSHADE = 'vm-relief-shading';
+  const source = maxzoom => ({
+    type: 'raster-dem', url: 'https://tiles.mapterhorn.com/tilejson.json',
+    encoding: 'terrarium', tileSize: 512, maxzoom,
+    attribution: '<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://docs.geo.admin.ch/visualize-data/3d-tiles.html">3D: © swisstopo</a>'
+  });
+  const dependencies = [
+    'https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js',
+    'https://cdn.jsdelivr.net/npm/geotiff@3.0.5/dist-browser/geotiff.js'
+  ];
+  let rendererPromise;
+  const loadRenderer = () => {
+    if (!rendererPromise) {
+      rendererPromise = Promise.all(dependencies.map(baseMap.loadScript))
+        .then(() => import('maplibre-gl-three'))
+        .catch(error => { rendererPromise = undefined; throw error; });
+    }
+    return rendererPromise;
+  };
+
+  class ThreeDControl {
+    onAdd(map) {
+      this.map = map;
+      this.layers = { buildings: true, vegetation: true };
+      this.enabled = false;
+      this.revision = 0;
+      this.events = new AbortController();
+      this.reliefVisibility = new Map();
+      this.root = map.getContainer().closest('[data-mode]');
+      this.container = document.createElement('div');
+      this.container.className = 'maplibregl-ctrl vectormap-3d-control';
+      this.container.innerHTML = `
+        <div class="maplibregl-ctrl-group">
+          <button type="button" class="maplibregl-ctrl-icon vm-3d-toggle" aria-label="3D-Modus" title="3D-Modus" aria-pressed="false">
+            <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg>
+          </button>
+          <button type="button" class="maplibregl-ctrl-icon vm-3d-options" aria-label="3D-Optionen" title="3D-Optionen" aria-expanded="false" aria-controls="vm-3d-settings" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+        </div>
+        <section id="vm-3d-settings" class="vm-3d-settings" aria-label="3D-Optionen" hidden>
+          <strong>3D-Darstellung</strong>
+          <label><input type="checkbox" data-tileset="buildings" checked> Gebäude</label>
+          <label><input type="checkbox" data-tileset="vegetation" checked> Bäume</label>
+          <small class="vm-3d-status" aria-live="polite"></small>
+        </section>`;
+
+      this.toggle = this.container.querySelector('.vm-3d-toggle');
+      this.options = this.container.querySelector('.vm-3d-options');
+      this.panel = this.container.querySelector('.vm-3d-settings');
+      this.status = this.container.querySelector('.vm-3d-status');
+      const listen = (el, type, fn) => el.addEventListener(type, fn, { signal: this.events.signal });
+      listen(this.toggle, 'click', () => {
+        this.setEnabled(!this.enabled);
+        if (this.enabled && matchMedia('(hover: none)').matches) this.setPanel(true);
+      });
+      listen(this.options, 'click', () => this.setPanel(this.panel.hidden));
+      listen(this.container, 'pointerenter', event => {
+        if (event.pointerType === 'mouse' && this.enabled) this.setPanel(true);
+      });
+      listen(this.container, 'pointerleave', event => {
+        if (event.pointerType === 'mouse' && !this.panel.contains(document.activeElement) && document.activeElement !== this.options) this.setPanel(false);
+      });
+      listen(this.container, 'focusout', event => {
+        if (!this.container.contains(event.relatedTarget) && !this.container.matches(':hover')) this.setPanel(false);
+      });
+      listen(this.container, 'keydown', event => {
+        if (event.key === 'Escape' && !this.panel.hidden) {
+          this.options.focus();
+          this.setPanel(false);
+          event.stopPropagation();
+        }
+      });
+      listen(document, 'pointerdown', event => {
+        if (!this.container.contains(event.target)) this.setPanel(false);
+      });
+      listen(this.panel, 'change', event => {
+        const key = event.target.dataset.tileset;
+        if (!Object.hasOwn(this.layers, key)) return;
+        this.layers[key] = event.target.checked;
+        this.engine?.setEnabled(key, this.layers[key]);
+      });
+
+      this.onStyle = () => {
+        if (!this.enabled) return;
+        this.engine?.dispose();
+        this.engine = null;
+        this.reliefVisibility.clear();
+        this.previousTerrain = map.getTerrain();
+        void this.attach();
+      };
+      this.onMove = () => this.updateStatus();
+      map.on('style.load', this.onStyle);
+      map.on('moveend', this.onMove);
+      if (this.root) {
+        // Do not stream 3D Tiles on the hidden single map during comparisons.
+        this.modeObserver = new MutationObserver(() => {
+          if (this.root.dataset.mode !== 'normal' && this.enabled) this.setEnabled(false, false);
+        });
+        this.modeObserver.observe(this.root, { attributes: true, attributeFilter: ['data-mode'] });
+      }
+      return this.container;
+    }
+
+    setPanel(open) {
+      this.panel.hidden = !open;
+      this.options.setAttribute('aria-expanded', String(open));
+      this.updateStatus();
+    }
+
+    updateStatus() {
+      if (this.error || !this.enabled) return;
+      const zoom = this.map.getZoom();
+      this.status.textContent = zoom < 14 ? 'Hineinzoomen für Gebäude und Bäume.' :
+        zoom < 15 && this.layers.vegetation ? 'Bäume erscheinen ab Zoom 15.' : '';
+    }
+
+    setEnabled(on, moveCamera = true) {
+      this.enabled = on;
+      this.toggle.setAttribute('aria-pressed', String(on));
+      this.options.hidden = !on;
+      this.error = false;
+      this.status.textContent = '';
+      if (on) {
+        this.previousPitch = this.map.getPitch();
+        this.previousTerrain = this.map.getTerrain();
+        if (this.map.getStyle()?.layers) void this.attach();
+        if (moveCamera && this.previousPitch < 40) this.map.easeTo({ pitch: 48, duration: 450 });
+        this.updateStatus();
+      } else {
+        this.setPanel(false);
+        this.detach();
+        if (moveCamera) this.map.easeTo({ pitch: this.previousPitch, duration: 380 });
+      }
+    }
+
+    async attach() {
+      const current = ++this.revision;
+      const map = this.map;
+      try {
+        const { installBasemap3D } = await import(new URL('./basemap-3d.mjs', moduleUrl).href);
+        if (current !== this.revision || !this.enabled) return;
+        const layers = map.getStyle().layers;
+        if (!map.getSource(TERRAIN)) map.addSource(TERRAIN, source(17));
+        if (!map.getSource(RELIEF)) map.addSource(RELIEF, source(14));
+        for (const layer of layers) {
+          if (layer.source !== 'relief_v1.0.0') continue;
+          this.reliefVisibility.set(layer.id, layer.layout?.visibility ?? 'visible');
+          map.setLayoutProperty(layer.id, 'visibility', 'none');
+        }
+        if (!map.getLayer(HILLSHADE)) map.addLayer({
+          id: HILLSHADE, type: 'hillshade', source: RELIEF,
+          paint: { 'hillshade-exaggeration': 0.26, 'hillshade-shadow-color': '#566054',
+            'hillshade-highlight-color': '#fffdf3', 'hillshade-accent-color': '#708071' }
+        }, layers.find(layer => ['line', 'symbol'].includes(layer.type))?.id);
+        this.engine = installBasemap3D(map, {
+          loadRenderer,
+          status: (message, error) => {
+            this.error = true;
+            this.status.textContent = 'Ein Teil der 3D-Daten ist gerade nicht verfügbar.';
+            console.warn('Vectormap 3D:', message, error);
+          }
+        });
+        for (const [key, visible] of Object.entries(this.layers)) this.engine.setEnabled(key, visible);
+        this.updateStatus();
+      } catch (error) {
+        if (current !== this.revision) return;
+        this.detach();
+        this.error = true;
+        this.status.textContent = 'Die 3D-Ansicht konnte nicht geladen werden.';
+        this.setPanel(true);
+        console.warn('Vectormap 3D:', error);
+      }
+    }
+
+    detach() {
+      ++this.revision;
+      this.engine?.dispose();
+      this.engine = null;
+      const map = this.map;
+      if (map.getTerrain()?.source === TERRAIN) map.setTerrain(this.previousTerrain || null);
+      if (map.getLayer(HILLSHADE)) map.removeLayer(HILLSHADE);
+      for (const [id, visibility] of this.reliefVisibility) {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
+      }
+      this.reliefVisibility.clear();
+      for (const id of [TERRAIN, RELIEF]) if (map.getSource(id)) map.removeSource(id);
+    }
+
+    onRemove() {
+      this.enabled = false;
+      this.events.abort();
+      this.modeObserver?.disconnect();
+      this.map.off('style.load', this.onStyle);
+      this.map.off('moveend', this.onMove);
+      this.detach();
+      this.container.remove();
+    }
+  }
+
+  baseMap.registerControl({
+    id: 'three-d',
+    key: 'threeD',
+    position: 'top-right',
+    applyTo: map => map.getContainer().id === 'normalMap',
+    create: () => new ThreeDControl()
+  });
+})();
