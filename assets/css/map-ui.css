@@ -31,3 +31,16 @@ body { background: #e7f2ee; }
 .vm-3d-status { display: block; color: #365950; }
 .vm-3d-status:empty { display: none; }
 @media (hover: none) { .vm-3d-settings label { min-height: 42px; } }
+
+.vm-building-info {position:absolute; z-index:1; left:10px; top:10px; width:min(16rem,calc(100% - 20px)); max-height:min(52vh,23rem); overflow:auto; box-sizing:border-box; padding:.6rem .8rem; background:rgba(251,255,254,.93); backdrop-filter:blur(5px); color:#17332f; border:1px solid #bad6d0; border-radius:.75rem; box-shadow:0 8px 26px #102c273b; font: .9rem/1.45 system-ui,sans-serif;}
+.vm-building-info:not(.vm-building-placed) {visibility:hidden;}
+.vm-building-info[hidden] {display:none;}
+.vm-building-info header {display:flex; align-items:center; justify-content:space-between; gap:.75rem; font-size:1rem;}
+.vm-building-info button {flex:none; width:2rem; height:2rem; border:0; border-radius:.4rem; background:#e7f2ee; color:#17332f; font-size:1.4rem; cursor:pointer;}
+.vm-building-info dl {display:grid; grid-template-columns:minmax(4.8rem,auto) 1fr; gap:.25rem .7rem; margin:.6rem 0;}
+.vm-building-info dt {font-weight:600;}
+.vm-building-info dd {margin:0; overflow-wrap:anywhere;}
+.vm-building-info p {margin:.4rem 0; font-size:.875rem;}
+.vm-building-details {display:inline-block; color:#17695c; font-size:.875rem; font-weight:650; padding:.35rem 0;}
+
+.maplibregl-canvas.vm-can-select-building {cursor:url("../images/cursor_vectormap.png") 16 31, pointer;}

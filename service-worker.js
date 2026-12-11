@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v36";
+const CACHE_VERSION = "vectormap-v41";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -61,6 +61,8 @@ const PRECACHE_URLS = [
   "./assets/js/modules/share-control.js",
   "./assets/js/modules/three-d-control.js",
   "./assets/js/modules/basemap-3d.mjs",
+  "./assets/js/modules/building-inspector.mjs",
+  "./assets/images/cursor_vectormap.png",
   "./assets/images/logo_v.png",
   "./assets/images/gta-preview.jpg"
 ];
