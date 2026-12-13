@@ -1,4 +1,5 @@
 import { inspectBuildings } from "./building-inspector.mjs";
+export { arrangePrisma3DLabels } from "./prisma-3d-labels.mjs";
 
 export const sources3D = Object.freeze({
   buildings: { zoom: 14, title: 'Gebäude', errorTarget: 18, heightMode: 'orthometric-ecef', url: 'https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json' },
@@ -15,8 +16,8 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
   const active = new Map();
   const enabled = Object.fromEntries(Object.keys(tilesets).map(key => [key, true]));
   let terrain = true, gone = false, generation = 0;
-  // MapLibre symbols do not depth-test against Three.js geometry. Draw the
-  // models after the basemap so only their on-screen silhouettes cover labels.
+  // MapLibre symbols do not depth-test against Three.js geometry. Draw
+  // models before an optional foreground label block, otherwise last.
   const beforeId = beforeLayer;
   const inspector = tilesets.buildings ? inspectBuildings(map, () => active.get("buildings"), onBuildingSelection) : null;
   if (initialBuilding) inspector?.restore(initialBuilding);

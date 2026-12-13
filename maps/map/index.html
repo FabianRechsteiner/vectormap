@@ -59,7 +59,9 @@
   ></div>
 
   <script>
-    if (new URLSearchParams(window.location.search).get("style") === "gta") {
+    const params = new URLSearchParams(window.location.search);
+    const cityStyle = params.get("style") === "stadtlandschaft" || params.get("bm") === "vectormap.stadtlandschaft";
+    if (!cityStyle && params.get("style") === "gta") {
       const root = document.getElementById("compare-root");
       root.dataset.styleLeft = "../../styles/ch.vectormap.gta.json";
       root.dataset.leftBasemapId = "vectormap.gta";
@@ -82,10 +84,15 @@
       pmtilesJs: "https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"
     };
 
-    window.vectormapCompareConfig = { containerId: "compare-root" };
+    window.vectormapCompareConfig = {
+      containerId: "compare-root",
+      normalStyleUrl: cityStyle ? "../../styles/ch.vectormap.stadtlandschaft.json" : undefined
+    };
     window.vectormapBasemapControlConfig = {
       initialBasemapId: document.getElementById("compare-root").dataset.leftBasemapId,
-      initialNormalBasemapId: document.getElementById("compare-root").dataset.leftBasemapId,
+      initialNormalBasemapId: cityStyle ? "vectormap.stadtlandschaft" : document.getElementById("compare-root").dataset.leftBasemapId,
+      basemapIds: ["vectormap.light", "vectormap.stadtlandschaft", "vectormap.gta", "swisstopo.light",
+        "swisstopo.basemap", "swisstopo.imagery", "openfreemap.liberty", "openfreemap.positron", "openfreemap.dark"],
       initialRightBasemapId: "swisstopo.light",
       position: "bottom-left"
     };

@@ -1,0 +1,360 @@
+{
+  "built_at_utc": "2026-12-13T20:53:09.856553+00:00",
+  "source": "https://vectormap.ch/pmtiles/av/av.pmtiles",
+  "etag": "28b64a1a220821e0c176b6a1bf1a1b05",
+  "pmtiles_header_sha256": "efc154c11117aafc8cc11c4014b66cb6cedff30aa1d85500a2e6754023a49c45",
+  "epsg": 3857,
+  "extent_wgs84_wsen": [
+    9.365,
+    47.551,
+    9.417,
+    47.589
+  ],
+  "bbox_3857_wsen": [
+    1042507.0312790071,
+    6032479.6628026245,
+    1048295.6448002573,
+    6038749.42743523
+  ],
+  "vector_layer": {
+    "id": "Bodenbedeckung",
+    "description": "Rechtsg\u00fcltige Bodenbedeckungsfl\u00e4chen",
+    "minzoom": 13,
+    "maxzoom": 15,
+    "fields": {
+      "Art": "String"
+    }
+  },
+  "filter": [
+    "Art",
+    "not in",
+    [
+      "Gewaesser_stehendes",
+      "Gewaesser_fliessendes",
+      "Wasserbecken"
+    ]
+  ],
+  "zoom": 15,
+  "tile_count": 36,
+  "tile_info": [
+    {
+      "tile": [
+        15,
+        17236,
+        11446
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17236,
+        11447
+      ],
+      "sha256_pbf": "c587f37f06ad1755914b9b253f5f2e40b49d3a2136e3f07f5ba69d7f44187b15",
+      "land_polygons": 51
+    },
+    {
+      "tile": [
+        15,
+        17236,
+        11448
+      ],
+      "sha256_pbf": "db607b146c82a8c95e477de40f6b953366d654a7b668df7bf6328235edd586e1",
+      "land_polygons": 806
+    },
+    {
+      "tile": [
+        15,
+        17236,
+        11449
+      ],
+      "sha256_pbf": "c239f953f29088a997143b26b0bfd5da334c1d1ca179ea5fc5d1fc7424e4aa85",
+      "land_polygons": 1246
+    },
+    {
+      "tile": [
+        15,
+        17236,
+        11450
+      ],
+      "sha256_pbf": "791d34bb4e595b92621af630b7532aa48fc73be65b7f7e64337be92c3feb0419",
+      "land_polygons": 909
+    },
+    {
+      "tile": [
+        15,
+        17236,
+        11451
+      ],
+      "sha256_pbf": "f0ea7bc5187ab3243080f154a937411c0b6ff3dea2d8c6ad79df6042116f8d9a",
+      "land_polygons": 284
+    },
+    {
+      "tile": [
+        15,
+        17237,
+        11446
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17237,
+        11447
+      ],
+      "sha256_pbf": "cbf015fa3594a515243add2b1fcc6926bdd251fe20cb6d50a623347dbdfe1052",
+      "land_polygons": 0
+    },
+    {
+      "tile": [
+        15,
+        17237,
+        11448
+      ],
+      "sha256_pbf": "4d0630df73712a1c692be61fea6518dbe3d548c572010df79ace7267aba30c47",
+      "land_polygons": 576
+    },
+    {
+      "tile": [
+        15,
+        17237,
+        11449
+      ],
+      "sha256_pbf": "ac16fb2b937c7de83f271d18a977058fd86c0e4d54544828dbd2c6a78dd32302",
+      "land_polygons": 1265
+    },
+    {
+      "tile": [
+        15,
+        17237,
+        11450
+      ],
+      "sha256_pbf": "5421bfb960372649bfac9da75e2e43735ea21ed7f6f6696109a418d025b39c2e",
+      "land_polygons": 809
+    },
+    {
+      "tile": [
+        15,
+        17237,
+        11451
+      ],
+      "sha256_pbf": "adb161714e28d197c9a489c6db8a4faed8a75ccd79292d56f532f0a1840ae2d6",
+      "land_polygons": 558
+    },
+    {
+      "tile": [
+        15,
+        17238,
+        11446
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17238,
+        11447
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17238,
+        11448
+      ],
+      "sha256_pbf": "e983c7a8f10e6bc1d175cde729ac3451b35baed91a3489841a9256427b71c5b2",
+      "land_polygons": 19
+    },
+    {
+      "tile": [
+        15,
+        17238,
+        11449
+      ],
+      "sha256_pbf": "8ab8890f2e83888058769a4839f0c3b1370d91422520f3122544b4274c85a3c6",
+      "land_polygons": 66
+    },
+    {
+      "tile": [
+        15,
+        17238,
+        11450
+      ],
+      "sha256_pbf": "031a9dd0582bdaee7a9bb8bec28f4870b30a491330bea35b038ae307da861138",
+      "land_polygons": 4
+    },
+    {
+      "tile": [
+        15,
+        17238,
+        11451
+      ],
+      "sha256_pbf": "204e0a2c32d14722c4c376d810bd9a6fd5026d4f0097a6818446dd85802b9abb",
+      "land_polygons": 115
+    },
+    {
+      "tile": [
+        15,
+        17239,
+        11446
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17239,
+        11447
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17239,
+        11448
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17239,
+        11449
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17239,
+        11450
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17239,
+        11451
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17240,
+        11446
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17240,
+        11447
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17240,
+        11448
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17240,
+        11449
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17240,
+        11450
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17240,
+        11451
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17241,
+        11446
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17241,
+        11447
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17241,
+        11448
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17241,
+        11449
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17241,
+        11450
+      ],
+      "coverage": "not present"
+    },
+    {
+      "tile": [
+        15,
+        17241,
+        11451
+      ],
+      "coverage": "not present"
+    }
+  ],
+  "polygon_count": 6708,
+  "masks": {
+    "av-land-blocker-1536x1600.png": {
+      "sha256": "9e28d9da083b1ea4986cd2c8e8e03c98abcd95def435b9238f29848389bb0a35",
+      "land_pixels": 492867,
+      "total_pixels": 2457600,
+      "geotransform": [
+        1042507.0312790071,
+        3.7686285945639306,
+        0.0,
+        6038749.42743523,
+        0.0,
+        -3.9186028953787173
+      ]
+    }
+  },
+  "rasterization": "GDAL pixel centre: 255 for known AV land, otherwise 0. Aligned to the Romanshorn depth raster."
+}

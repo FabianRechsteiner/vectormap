@@ -139,10 +139,12 @@
     const activeMap = getActiveMap();
     const camera = moduleState.urlState.cameraFromMap(activeMap);
     const basemapId = moduleState.basemapState?.getActiveBasemapId?.() || null;
+    const normalStyle = moduleState.basemapState?.getActiveNormalBasemapId?.();
     moduleState.urlState.replaceUrl({
       camera,
       basemapId,
-      style: moduleState.basemapState?.getActiveNormalBasemapId?.() === "vectormap.gta" ? "gta" : null,
+      style: normalStyle === "vectormap.gta" ? "gta" :
+        currentMode === "normal" && normalStyle === "vectormap.stadtlandschaft" ? "stadtlandschaft" : null,
       visibleControls: getVisibleControls(),
       mode: currentMode,
       threeD: currentMode === "normal" ? moduleState.threeDState?.get(activeMap) : null,
@@ -545,7 +547,7 @@
       if (parsedState.mode) {
         initialMode = normalizeMode(parsedState.mode, initialMode);
       }
-      if (parsedState.basemapId) {
+      if (parsedState.basemapId && parsedState.basemapId !== "vectormap.stadtlandschaft") {
         moduleState.basemapState?.setActiveBasemapId?.(parsedState.basemapId);
       }
       if (parsedState.searchQuery) {
@@ -586,7 +588,7 @@
 
     normalMap = await baseMap.createMap({
       container: "normalMap",
-      styleUrl: styleLeft,
+      styleUrl: config.normalStyleUrl || styleLeft,
       attributionControl: false,
       controls: controlsInteractive,
       fullscreenContainer: rootEl,

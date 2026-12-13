@@ -117,8 +117,8 @@
     if (typeof state.basemapId === "string" && state.basemapId.trim()) {
       params.set("bm", state.basemapId.trim());
     }
-    if (state.style === "gta") {
-      params.set("style", "gta");
+    if (state.style === "gta" || state.style === "stadtlandschaft") {
+      params.set("style", state.style);
     }
 
     const overlays = toArray(state.overlayIds);

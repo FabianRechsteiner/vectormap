@@ -167,7 +167,7 @@
         ? activeNormalBasemapId
         : activeDefaultBasemapId;
     const control = api.createBasemapControl({
-      basemapIds,
+      basemapIds: basemapIds.filter(id => id !== "vectormap.stadtlandschaft" || isNormalMap),
       registry,
       initialBasemapId,
       groupBy: settings.groupBy,
@@ -215,8 +215,14 @@
     }
 
     const gtaStyleUrl = new URL("../../../styles/ch.vectormap.gta.json", moduleUrl).href;
+    const cityStyle = new URL("../../../styles/ch.vectormap.stadtlandschaft.json", moduleUrl).href;
+    const cityEntry = basemapIds.includes("vectormap.stadtlandschaft") ? [{
+      ...api.getBasemap("vectormap.light"), id: "vectormap.stadtlandschaft", name: "Prisma",
+      style: cityStyle, styleUrl: cityStyle, previewUrl: new URL("../../stadtlandschaft/style-preview.svg", moduleUrl).href
+    }] : [];
     registry = api.createBasemapRegistry([
-      ...api.basemapRegistry.filter((entry) => entry.id !== "vectormap.gta"),
+      ...api.basemapRegistry.filter((entry) => entry.id !== "vectormap.gta" && entry.id !== "vectormap.stadtlandschaft"),
+      ...cityEntry,
       { ...api.getBasemap("vectormap.light"), id: "vectormap.gta", name: "GTA", style: gtaStyleUrl, styleUrl: gtaStyleUrl, previewUrl: new URL("../../images/gta-preview.jpg", moduleUrl).href }
     ]);
 
