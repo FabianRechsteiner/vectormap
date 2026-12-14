@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v50";
+const CACHE_VERSION = "vectormap-v51";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -67,6 +67,7 @@ const PRECACHE_URLS = [
   "./assets/js/modules/basemap-control.js",
   "./assets/js/modules/basemap-control.js?v=prisma-3d-default",
   "./assets/js/modules/search-map.js",
+  "./assets/js/modules/search-map.js?v=68",
   "./assets/js/modules/compact-attribution.js",
   "./assets/js/modules/compare-map.js",
   "./assets/js/modules/compare-map.js?v=prisma-3d-default",

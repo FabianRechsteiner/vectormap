@@ -101,7 +101,10 @@
         overflow: visible;
         margin-bottom: 8px;
       }
-      .vectormap-search-ctrl .vectormap-search-panel {
+      .maplibregl-map .maplibregl-ctrl-group.vectormap-search-ctrl {
+        overflow: visible;
+      }
+      .vectormap-search-panel {
         position: absolute;
         top: -1px;
         right: calc(100% + 6px);
@@ -112,8 +115,14 @@
         pointer-events: none;
         z-index: 1;
       }
-      .vectormap-search-ctrl.is-open .vectormap-search-panel {
+      .vectormap-search-panel.is-open {
         pointer-events: auto;
+      }
+      .vectormap-search-row {
+        display: flex;
+      }
+      .vectormap-search-close[hidden], .vectormap-search-panel[hidden] {
+        display: none;
       }
       .vectormap-search-input {
         height: 29px;
@@ -141,7 +150,7 @@
       .vectormap-search-input::-webkit-search-results-decoration {
         display: none;
       }
-      .vectormap-search-ctrl.is-open .vectormap-search-input {
+      .vectormap-search-panel.is-open .vectormap-search-input {
         width: min(60vw, 220px);
         opacity: 1;
         padding: 0 10px;
@@ -180,7 +189,7 @@
         overflow: hidden;
         z-index: 1;
       }
-      .vectormap-search-ctrl.is-open .vectormap-search-dropdown {
+      .vectormap-search-panel.is-open .vectormap-search-dropdown {
         opacity: 1;
         max-height: 320px;
         transform: translateY(0);
@@ -238,6 +247,83 @@
         background-position: center bottom;
         background-size: contain;
       }
+      #compare-root:has(.vectormap-search-panel.is-top-docked.is-open) .vm-city-credit {
+        visibility: hidden;
+      }
+      .vectormap-search-panel.is-top-docked {
+        position: absolute;
+        top: max(var(--vm-search-top, 0px), env(safe-area-inset-top, 0px));
+        left: max(10px, env(safe-area-inset-left, 0px));
+        right: max(55px, calc(env(safe-area-inset-right, 0px) + 47px));
+        margin-top: 8px;
+        max-width: 32rem;
+        z-index: 8;
+        align-items: stretch;
+        gap: 4px;
+        font-family: system-ui, sans-serif;
+      }
+      .is-top-docked .vectormap-search-row {
+        align-items: center;
+        min-width: 0;
+        background: #fff;
+        border: 1px solid #bad6d0;
+        padding: 1px 2px 1px 4px;
+        border-radius: 10px;
+        box-shadow: 0 6px 20px #102c2730;
+      }
+      .is-top-docked.is-open .vectormap-search-input {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        height: 44px;
+        border: 0;
+        box-shadow: none;
+        font: 16px/1.25 system-ui, sans-serif;
+        user-select: text;
+        -webkit-user-select: text;
+        transition: none;
+      }
+      .is-top-docked .vectormap-search-input:focus-visible,
+      .is-top-docked .vectormap-search-close:focus-visible {
+        outline: 2px solid #2d6361;
+        outline-offset: -2px;
+      }
+      .is-top-docked .vectormap-search-close {
+        flex: 0 0 44px;
+        height: 44px;
+        padding: 0;
+        color: #183f3e;
+        background: #fff;
+        border: 0;
+        border-radius: 8px;
+        font-size: 23px;
+        cursor: pointer;
+      }
+      .is-top-docked .vectormap-search-close:hover {
+        background: #e7f2ee;
+      }
+      .is-top-docked.is-open .vectormap-search-dropdown {
+        width: 100%;
+        box-sizing: border-box;
+        max-height: min(18rem, max(0px, calc(var(--vm-search-height, 60vh) - 76px)));
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 4px;
+        transition: none;
+      }
+      .is-top-docked .vectormap-search-status {
+        margin: 2px 6px;
+      }
+      .is-top-docked .vectormap-search-results {
+        min-height: 0;
+        max-height: none;
+        overscroll-behavior: contain;
+      }
+      .is-top-docked .vectormap-search-result {
+        min-height: 44px;
+        font-size: 14px;
+      }
       @media (max-width: 600px) {
         .vectormap-search-dropdown {
           width: min(92vw, 300px);
@@ -272,6 +358,11 @@
 
     const panel = document.createElement("div");
     panel.className = "vectormap-search-panel";
+    panel.id = `${resolvedPanelId}-panel`;
+    panel.hidden = true;
+    button.setAttribute("aria-controls", panel.id);
+    const row = document.createElement("div");
+    row.className = "vectormap-search-row";
 
     const input = document.createElement("input");
     input.type = "search";
@@ -279,6 +370,14 @@
     input.placeholder = settings.placeholder;
     input.autocomplete = "off";
     input.spellcheck = false;
+    input.setAttribute("enterkeyhint", "search");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "vectormap-search-close";
+    close.setAttribute("aria-label", "Suche schliessen");
+    close.title = "Suche schliessen";
+    close.textContent = "×";
+    close.hidden = true;
     input.setAttribute("aria-label", settings.labelText);
 
     const dropdown = document.createElement("div");
@@ -295,10 +394,11 @@
     results.setAttribute("aria-label", "Search results");
 
     dropdown.append(status, results);
-    panel.append(input, dropdown);
+    row.append(input, close);
+    panel.append(row, dropdown);
     container.append(button, panel);
 
-    return { container, panel, input, button, status, results };
+    return { container, panel, input, button, close, status, results };
   };
 
   const normalizeCsv = (value) => {
@@ -788,12 +888,56 @@
       : map.getContainer().querySelectorAll(".vectormap-search-ctrl");
     existingControls.forEach((control) => control.remove());
 
-    const { container, input, button, status, results } = buildControl(panelId);
+    const { container, panel, input, button, close, status, results } = buildControl(panelId);
+    const mapElement = map.getContainer();
+    const mobileQuery = settings.mobileTopSearch && mapElement.id === "normalMap"
+      ? window.matchMedia("(max-width: 600px), (hover: none) and (pointer: coarse) and (max-height: 600px)")
+      : null;
+    const viewport = window.visualViewport;
+    let docked = false;
+    const updateViewport = () => {
+      if (!docked || !isOpen) return;
+      const bounds = mapElement.getBoundingClientRect();
+      const visibleTop = viewport?.offsetTop ?? 0;
+      const top = Math.max(bounds.top, visibleTop);
+      const bottom = Math.min(bounds.bottom, visibleTop + (viewport?.height ?? window.innerHeight));
+      panel.style.setProperty("--vm-search-top", `${Math.max(0, top - bounds.top)}px`);
+      panel.style.setProperty("--vm-search-height", `${Math.max(0, bottom - top)}px`);
+    };
+    const setDock = () => {
+      const next = Boolean(mobileQuery?.matches);
+      // Keep the focused input in place if resizing crosses the breakpoint.
+      if (next === docked || isOpen) return;
+      docked = next;
+      panel.classList.toggle("is-top-docked", docked);
+      close.hidden = !docked;
+      (docked ? mapElement : container).appendChild(panel);
+    };
     const control = {
       onAdd() {
+        setDock();
+        mobileQuery?.addEventListener("change", setDock);
+        if (mobileQuery) {
+          viewport?.addEventListener("resize", updateViewport);
+          viewport?.addEventListener("scroll", updateViewport);
+          window.addEventListener("resize", updateViewport);
+          document.addEventListener("fullscreenchange", updateViewport);
+        }
+        document.addEventListener("click", handleOutside);
         return container;
       },
       onRemove() {
+        window.clearTimeout(debounceId);
+        abortController?.abort();
+        clearMarker();
+        setOpen(false);
+        mobileQuery?.removeEventListener("change", setDock);
+        viewport?.removeEventListener("resize", updateViewport);
+        viewport?.removeEventListener("scroll", updateViewport);
+        window.removeEventListener("resize", updateViewport);
+        document.removeEventListener("fullscreenchange", updateViewport);
+        document.removeEventListener("click", handleOutside);
+        panel.remove();
         container.remove();
       }
     };
@@ -817,12 +961,26 @@
     };
 
     const setOpen = (nextOpen) => {
+      const wasOpen = isOpen;
       isOpen = nextOpen;
-      container.classList.toggle("is-open", isOpen);
+      panel.classList.toggle("is-open", isOpen);
+      panel.hidden = !isOpen;
       button.setAttribute("aria-expanded", isOpen ? "true" : "false");
       if (isOpen) {
-        input.focus();
+        updateViewport();
+      } else {
+        if (document.activeElement === input) input.blur();
+        if (wasOpen) {
+          window.clearTimeout(debounceId);
+          if (abortController && !lastRendered.length) lastQuery = "";
+          abortController?.abort();
+        }
+        setDock();
       }
+    };
+    const closeAndFocusToggle = () => {
+      setOpen(false);
+      button.focus({ preventScroll: true });
     };
 
     const clearMarker = () => {
@@ -853,6 +1011,9 @@
     };
 
     const clearSelectionAndInput = () => {
+      window.clearTimeout(debounceId);
+      abortController?.abort();
+      lastQuery = "";
       input.value = "";
       clearResults();
       clearMarker();
@@ -956,7 +1117,7 @@
         setStatus(settings.emptyMessage);
         return [];
       }
-      setOpen(true);
+      if (!docked || isOpen) setOpen(true);
       setStatus(`Results: ${items.length}`);
       const fragment = document.createDocumentFragment();
       const entries = [];
@@ -984,11 +1145,11 @@
       return entries;
     };
 
-    const requestSearch = async (baseUrl, includeGeometry) => {
+    const requestSearch = async (baseUrl, query, includeGeometry, signal) => {
       const response = await fetch(
-        buildSearchUrl(baseUrl, input.value.trim(), { includeGeometry }),
+        buildSearchUrl(baseUrl, query, { includeGeometry }),
         {
-          signal: abortController.signal,
+          signal,
           headers: { accept: "application/json" }
         }
       );
@@ -1019,7 +1180,9 @@
         abortController.abort();
       }
       abortController = new AbortController();
+      const { signal } = abortController;
 
+      clearResults();
       setStatus(settings.loadingMessage);
 
       try {
@@ -1031,9 +1194,10 @@
         for (const baseUrl of baseUrls) {
           for (const includeGeometry of geometryAttempts) {
             try {
-              data = await requestSearch(baseUrl, includeGeometry);
+              data = await requestSearch(baseUrl, trimmed, includeGeometry, signal);
               break;
             } catch (error) {
+              if (signal.aborted) return;
               lastError = error;
             }
           }
@@ -1044,6 +1208,7 @@
         if (!data) {
           throw lastError || new Error("Search request failed");
         }
+        if (signal.aborted || trimmed !== input.value.trim()) return;
         const items = Array.isArray(data.results)
           ? data.results
           : Array.isArray(data.features)
@@ -1091,11 +1256,21 @@
         clearSelectionAndInput();
         return;
       }
+      setDock();
       setOpen(true);
+      // Keep focus in the original tap; delaying it suppresses mobile keyboards.
+      input.focus({ preventScroll: true });
+      if (input.value.trim() && !lastRendered.length) scheduleSearch(false);
     });
+    close.addEventListener("click", closeAndFocusToggle);
     input.addEventListener("focus", () => setOpen(true));
     input.addEventListener("input", () => {
       setOpen(true);
+      if (input.value.trim() !== lastQuery) {
+        abortController?.abort();
+        lastQuery = "";
+        clearResults();
+      }
       emitSearchState();
       scheduleSearch(false);
     });
@@ -1106,20 +1281,18 @@
       }
       if (event.key === "Escape") {
         event.preventDefault();
-        if (!input.value.trim()) {
-          setOpen(false);
-        }
-        input.blur();
+        if (docked || !input.value.trim()) closeAndFocusToggle();
+        else input.blur();
       }
     });
-    document.addEventListener("click", (event) => {
-      if (container.contains(event.target)) {
+    const handleOutside = (event) => {
+      if (container.contains(event.target) || panel.contains(event.target)) {
         return;
       }
       if (!input.value.trim()) {
         setOpen(false);
       }
-    });
+    };
 
     setStatus(settings.idleMessage);
     setOpen(false);
