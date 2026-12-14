@@ -62,7 +62,7 @@ s['sources'].pop('relief_v1.0.0',None)
 s['sources']['vm-relief']={
  'type':'raster-dem','url':'https://tiles.mapterhorn.com/tilejson.json',
  'encoding':'terrarium','tileSize':512,'maxzoom':17,
- 'attribution':'<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissbathy3d">Tiefenfarben Romanshorn: © swisstopo</a>'
+ 'attribution':'<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissbathy3d">© swisstopo</a>'
 }
 s['name']='Vectormap Prisma'
 s['metadata']={'vectormap:style':'prisma','vectormap:revision':13}

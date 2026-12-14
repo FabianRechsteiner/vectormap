@@ -538,6 +538,8 @@
       pitchWithRotate: parseBoolean(readValue("pitchWithRotate"), true)
     };
     let initialThreeD = null;
+    let initialPrismaPitch = null;
+    let automaticThreeD = false;
     stateEnabled = parseBoolean(readValue("hash"), true);
     if (stateEnabled && moduleState.urlState) {
       const parsedState = moduleState.urlState.parse(window.location.search);
@@ -555,6 +557,12 @@
       }
       parseControlState(parsedState.visibleControls);
       initialThreeD = parsedState.threeD;
+      if (initialMode === "normal" && config.normalStyleId === "vectormap.prisma") {
+        const startup = moduleState.urlState.prismaStartup(parsedState);
+        initialThreeD = startup.threeD;
+        automaticThreeD = Boolean(initialThreeD && !parsedState.threeD);
+        initialPrismaPitch = startup.pitch;
+      }
     }
 
     try {
@@ -615,7 +623,8 @@
     }
 
     normalMap.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
+      window.vectormapCompactAttribution?.(maplibregl) ??
+        new maplibregl.AttributionControl({ compact: true }),
       "bottom-right"
     );
     beforeMap.addControl(
@@ -747,7 +756,10 @@
 
     applyMode(initialMode, { preserveCamera: false });
     if (currentMode === "normal" && initialThreeD) {
-      moduleState.threeDState?.restore(normalMap, initialThreeD);
+      moduleState.threeDState?.restore(normalMap, initialThreeD, automaticThreeD);
+    }
+    if (currentMode === "normal" && initialPrismaPitch !== null && normalMap.getPitch() !== initialPrismaPitch) {
+      normalMap.jumpTo({ pitch: initialPrismaPitch });
     }
     updateUrlState();
     updateToggleButtons();

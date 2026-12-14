@@ -183,7 +183,12 @@
           activeRightBasemapId = nextBasemapId;
           void syncRightBasemaps(map, nextBasemapId, previousBasemapId, api);
         } else if (isNormalMap) {
+          const previousBasemapId = activeNormalBasemapId;
           activeNormalBasemapId = nextBasemapId;
+          if (compareRoot?.dataset.mode === "normal" && previousBasemapId !== nextBasemapId) {
+            if (nextBasemapId === "vectormap.prisma") moduleState.threeDState?.activateDefault(map);
+            else if (previousBasemapId === "vectormap.prisma") moduleState.threeDState?.deactivateDefault(map);
+          }
         } else {
           activeDefaultBasemapId = nextBasemapId;
         }
@@ -218,7 +223,7 @@
     const prismaStyle = new URL("../../../styles/ch.vectormap.prisma.json", moduleUrl).href;
     const prismaEntry = basemapIds.includes("vectormap.prisma") ? [{
       ...api.getBasemap("vectormap.light"), id: "vectormap.prisma", name: "Prisma",
-      style: prismaStyle, styleUrl: prismaStyle, previewUrl: new URL("../../prisma/style-preview.svg", moduleUrl).href
+      style: prismaStyle, styleUrl: prismaStyle, previewUrl: new URL("../../prisma/preview-winterthur-altstadt-3d-square.webp", moduleUrl).href
     }] : [];
     registry = api.createBasemapRegistry([
       ...api.basemapRegistry.filter((entry) => entry.id !== "vectormap.gta" && entry.id !== "vectormap.prisma"),

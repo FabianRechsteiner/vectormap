@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v46";
+const CACHE_VERSION = "vectormap-v50";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -29,6 +29,7 @@ const PRECACHE_URLS = [
   "./offline.html",
   "./manifest.webmanifest",
   "./assets/css/style.css",
+  "./assets/css/style.css?v=prisma-preview",
   "./assets/css/tokens.css?v=26",
   "./assets/css/pages.css?v=29",
   "./assets/css/header.css?v=25",
@@ -46,7 +47,8 @@ const PRECACHE_URLS = [
   "./styles/ch.vectormap.lightbasemap.json",
   "./styles/ch.vectormap.gta.json",
   "./styles/ch.vectormap.prisma.json",
-  "./assets/prisma/style-preview.svg",
+  "./assets/prisma/preview-winterthur-altstadt-3d.webp",
+  "./assets/prisma/preview-winterthur-altstadt-3d-square.webp",
   "./assets/prisma/materials-v2.json",
   "./assets/prisma/materials-v2.png",
   "./assets/prisma/materials-v2@2x.json",
@@ -58,15 +60,20 @@ const PRECACHE_URLS = [
   "./assets/js/map-page-pwa.js",
   "./assets/js/modules/base-map.js",
   "./assets/js/modules/url-state.js",
+  "./assets/js/modules/url-state.js?v=prisma-3d-default",
   "./assets/js/modules/fullscreen-control.js",
   "./assets/js/modules/navigation-control.js",
   "./assets/js/modules/geolocate-control.js",
   "./assets/js/modules/basemap-control.js",
+  "./assets/js/modules/basemap-control.js?v=prisma-3d-default",
   "./assets/js/modules/search-map.js",
+  "./assets/js/modules/compact-attribution.js",
   "./assets/js/modules/compare-map.js",
+  "./assets/js/modules/compare-map.js?v=prisma-3d-default",
   "./assets/js/modules/ogc-control.js",
   "./assets/js/modules/share-control.js",
   "./assets/js/modules/three-d-control.js",
+  "./assets/js/modules/three-d-control.js?v=prisma-3d-default",
   "./assets/js/modules/basemap-3d.mjs",
   "./assets/js/modules/prisma-3d-labels.mjs",
   "./assets/js/modules/building-inspector.mjs",

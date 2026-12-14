@@ -9,9 +9,17 @@
       const control = controlsByMap.get(map);
       return control?.enabled ? { ...control.layers, building: control.selectedBuilding } : null;
     },
-    restore(map, state) {
+    activateDefault(map) {
       const control = controlsByMap.get(map);
-      if (control && state) control.restore(state);
+      if (control && !control.enabled) control.setEnabled(true, true, true);
+    },
+    deactivateDefault(map) {
+      const control = controlsByMap.get(map);
+      if (control?.automatic) control.setEnabled(false);
+    },
+    restore(map, state, automatic = false) {
+      const control = controlsByMap.get(map);
+      if (control && state) control.restore(state, automatic);
     }
   };
   const notifyChange = () => window.dispatchEvent(new CustomEvent('vectormap:3d-change'));
@@ -23,7 +31,7 @@
   const source = maxzoom => ({
     type: 'raster-dem', url: 'https://tiles.mapterhorn.com/tilejson.json',
     encoding: 'terrarium', tileSize: 512, maxzoom,
-    attribution: '<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://docs.geo.admin.ch/visualize-data/3d-tiles.html">3D: © swisstopo</a>'
+    attribution: '<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://docs.geo.admin.ch/visualize-data/3d-tiles.html">© swisstopo</a>'
   });
   const dependencies = [
     'https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js',
@@ -131,7 +139,7 @@
       return this.container;
     }
 
-    restore(state) {
+    restore(state, automatic) {
       this.selectedBuilding = state.buildings === false ? null : state.building ?? null;
       for (const input of this.panel.querySelectorAll('[data-tileset]')) {
         const key = input.dataset.tileset;
@@ -139,7 +147,7 @@
         this.engine?.setEnabled(key,this.layers[key]);
       }
       // The link already contains the requested camera; activation must not change it.
-      if (!this.enabled) this.setEnabled(true, false);
+      if (!this.enabled) this.setEnabled(true, false, automatic);
       else {
         this.engine?.restoreBuilding(this.selectedBuilding);
         notifyChange();
@@ -159,7 +167,8 @@
         zoom < 15 && this.layers.vegetation ? 'Bäume erscheinen ab Zoom 15.' : '';
     }
 
-    setEnabled(on, moveCamera = true) {
+    setEnabled(on, moveCamera = true, automatic = false) {
+      this.automatic = on && automatic;
       this.enabled = on;
       this.toggle.setAttribute('aria-pressed', String(on));
       this.options.hidden = !on;

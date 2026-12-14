@@ -86,6 +86,7 @@
 
     window.vectormapCompareConfig = {
       containerId: "compare-root",
+      normalStyleId: prismaStyle ? "vectormap.prisma" : undefined,
       normalStyleUrl: prismaStyle ? "../../styles/ch.vectormap.prisma.json" : undefined
     };
     window.vectormapBasemapControlConfig = {
@@ -113,16 +114,17 @@
   </script>
   <script src="../../assets/js/map-page-pwa.js"></script>
   <script src="../../assets/js/modules/base-map.js"></script>
-  <script src="../../assets/js/modules/url-state.js"></script>
+  <script src="../../assets/js/modules/url-state.js?v=prisma-3d-default"></script>
   <script src="../../assets/js/modules/fullscreen-control.js"></script>
   <script src="../../assets/js/modules/navigation-control.js"></script>
   <script src="../../assets/js/modules/geolocate-control.js"></script>
   <script src="../../assets/js/modules/search-map.js"></script>
-  <script src="../../assets/js/modules/basemap-control.js"></script>
+  <script src="../../assets/js/modules/basemap-control.js?v=prisma-3d-default"></script>
   <script src="../../assets/js/modules/home-control.js"></script>
   <script src="../../assets/js/modules/ogc-control.js"></script>
   <script src="../../assets/js/modules/share-control.js"></script>
-  <script src="../../assets/js/modules/three-d-control.js"></script>
-  <script src="../../assets/js/modules/compare-map.js"></script>
+  <script src="../../assets/js/modules/three-d-control.js?v=prisma-3d-default"></script>
+  <script src="../../assets/js/modules/compact-attribution.js"></script>
+  <script src="../../assets/js/modules/compare-map.js?v=prisma-3d-default"></script>
 </body>
 </html>

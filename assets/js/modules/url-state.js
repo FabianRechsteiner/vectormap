@@ -61,6 +61,7 @@
     const pitch = toNumber(params.get(CAMERA_KEYS.pitch));
 
     let camera = null;
+    let cameraPitch = pitch;
     if (
       lng !== null &&
       lat !== null &&
@@ -71,6 +72,9 @@
       camera = { center: [lng, lat], zoom, bearing: bearing ?? 0, pitch: pitch ?? 0 };
     } else {
       camera = parseHashCamera();
+      if (cameraPitch === null && camera && window.location.hash.split("/").length >= 5) {
+        cameraPitch = camera.pitch;
+      }
     }
 
     const month = params.get("m");
@@ -80,6 +84,8 @@
 
     return {
       camera,
+      cameraPitch,
+      threeDOff: params.get("3d") === "0",
       basemapId: basemapId || null,
       overlayIds: parseList(params, "ov"),
       visibleControls: parseList(params, "ctl"),
@@ -92,6 +98,14 @@
       } : null,
       searchQuery: searchQuery || null
     };
+  };
+
+  const prismaStartup = (state) => {
+    // Older single-map share links saved the camera but omitted 3d when it was off.
+    const legacyOff = state.mode === "normal" && state.camera &&
+      state.cameraPitch !== null && !state.threeD;
+    const threeD = state.threeDOff || legacyOff ? null : state.threeD || {};
+    return { threeD, pitch: state.cameraPitch ?? (threeD ? 48 : null) };
   };
 
   const serialize = (state = {}) => {
@@ -144,6 +158,8 @@
       const selected = buildingId(state.threeD.building);
       if (state.threeD.buildings !== false && selected) params.set("bldg", selected);
     }
+    if (!state.threeD && state.mode === "normal" &&
+        (state.style === "prisma" || state.basemapId === "vectormap.prisma")) params.set("3d", "0");
     if (typeof state.searchQuery === "string" && state.searchQuery.trim()) {
       params.set("q", state.searchQuery.trim());
     }
@@ -186,6 +202,7 @@
   };
 
   urlState.parse = parse;
+  urlState.prismaStartup = prismaStartup;
   urlState.serialize = serialize;
   urlState.replaceUrl = replaceUrl;
   urlState.cameraFromMap = cameraFromMap;

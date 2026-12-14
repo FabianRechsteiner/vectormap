@@ -104,14 +104,27 @@ for (const suffix of ['', '@2x']) {
 
 const sourceAttribution = style.sources[landShade.source].attribution;
 assert.match(sourceAttribution, /© Mapterhorn/);
-assert.match(sourceAttribution, /Tiefenfarben Romanshorn: © swisstopo/);
+assert.match(sourceAttribution, /swissbathy3d">© swisstopo<\/a>/);
+assert(!sourceAttribution.includes("Tiefenfarben"));
 const app = read('maps/map/index.html');
 const cache = read('service-worker.js');
 assert(!/prisma-info/.test(app + cache));
 assert(read('assets/js/modules/compare-map.js').includes('new maplibregl.AttributionControl({ compact: true })'));
-const publicAssets = [depthSource.url, '/assets/prisma/style-preview.svg',
+const publicAssets = [depthSource.url, '/assets/prisma/preview-winterthur-altstadt-3d.webp',
+  '/assets/prisma/preview-winterthur-altstadt-3d-square.webp',
   ...['', '@2x'].flatMap(suffix => ['json', 'png'].map(ext => sprite + suffix + '.' + ext))];
 for (const asset of publicAssets) assert(cache.includes('"./' + asset.slice(1) + '"'), asset);
+const gallery = read('styles/index.html');
+const picker = read('assets/js/modules/basemap-control.js');
+assert(gallery.includes('../assets/prisma/preview-winterthur-altstadt-3d.webp'));
+assert(picker.includes('../../prisma/preview-winterthur-altstadt-3d-square.webp'));
+assert(gallery.includes('style.css?v=prisma-preview'));
+assert(app.includes('basemap-control.js?v=prisma-3d-default'));
+assert(cache.includes('./assets/js/modules/basemap-control.js?v=prisma-3d-default'));
+assert(cache.includes('./assets/css/style.css?v=prisma-preview'));
+assert.match(read('assets/css/style.css'), /\.style-preview--prisma > img\s*\{[^}]*object-fit: cover/);
+assert(!/style-preview\.svg/.test(gallery + picker + cache));
+
 
 const vm = require('node:vm');
 for (const query of ['?style=prisma', '?bm=vectormap.prisma', '?style=gta', '']) {
@@ -136,3 +149,27 @@ for (const query of ['?style=prisma', '?bm=vectormap.prisma', '?style=gta', ''])
   assert.equal(state.parse('?' + share).threeD.vegetation, false);
 }
 console.log('Prisma: style, relief, depth colours, attribution, application assets and links checked.');
+
+// Prisma uses a tilted default, not an override of a shared view.
+{
+  const window = { location: { hash: "" } };
+  vm.runInNewContext(read('assets/js/modules/url-state.js'), {window, URLSearchParams});
+  const state = window.vectormapModules.urlState;
+  const startup = search => state.prismaStartup(state.parse(search));
+  for (const query of ['?style=prisma', '?bm=vectormap.prisma', '?style=prisma&lng=8&lat=47&z=17']) {
+    assert.equal(startup(query).pitch, 48);
+    assert(startup(query).threeD);
+  }
+  assert.equal(startup('?style=prisma&3d=0').threeD, null);
+  assert.equal(startup('?style=prisma&mode=normal&lng=8&lat=47&z=17&pt=0').threeD, null);
+  const explicit = startup('?style=prisma&3d=1&pt=0&3dt=0&bldg=gml:kept');
+  assert.equal(explicit.pitch, 0);
+  assert.equal(explicit.threeD.vegetation, false);
+  assert.equal(explicit.threeD.building, 'gml:kept');
+  assert.equal(startup('?style=prisma&3d=1&pt=27&3db=0').pitch, 27);
+  window.location.hash = '#17/47/8/25/31';
+  assert.equal(startup('?style=prisma').pitch, 31);
+  assert.equal(state.serialize({style: 'prisma', mode: 'normal', threeD: null}).get('3d'), '0');
+  assert.equal(state.serialize({style: 'gta', mode: 'normal', threeD: null}).has('3d'), false);
+  assert.equal(state.serialize({style: 'prisma', mode: 'split', threeD: null}).has('3d'), false);
+}
