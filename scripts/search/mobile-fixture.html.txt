@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vectormap Adresssuche · lokaler Regressionstest</title>
+<link rel="stylesheet" href="./assets/css/map-ui.css?v=28">
+<style>
+  body {margin:0;font:16px system-ui,sans-serif}
+  .maplibregl-map {position:absolute;inset:0;background:#b0c8c3;overflow:hidden}
+  .maplibregl-ctrl-top-right {position:absolute;right:10px;top:265px;z-index:2}
+  .maplibregl-ctrl-group {background:#fff}
+  .maplibregl-ctrl-group button {width:29px;height:29px;border:0;display:block;background-color:transparent}
+  .pilot {position:absolute;z-index:3;top:12px;left:45%;background:white}
+  #actions {position:absolute;z-index:10;bottom:0;left:0;right:0;background:#eef5f3;padding:6px}
+  #outer {display:flex;flex-wrap:wrap;gap:14px;padding:10px}
+  iframe {border:1px solid #343f3d;max-width:100%}
+  #simulate-keyboard {position:absolute;z-index:9;inset:300px 0 38px;background:#283532;color:#fff;text-align:center;padding:12px}
+</style>
+<body>
+<div id="outer" hidden></div>
+<div id="normalMap" class="maplibregl-map" hidden>
+  <div class="pilot">Prisma · Pilot</div>
+  <div id="marker" hidden>Suchmarkierung</div>
+  <div class="maplibregl-ctrl-top-right"></div>
+</div>
+<div id="simulate-keyboard" hidden>Tastaturfläche (Simulation)</div>
+<div id="actions" hidden>
+  <button id="resize" type="button">Tastaturhöhe simulieren</button>
+  <button id="rotate" type="button">Kompakten Querformatbereich simulieren</button>
+  <output aria-live="polite" id="selection">Noch kein Treffer ausgewählt</output>
+  <output id="request-state"></output>
+</div>
+<script>
+const mode=new URLSearchParams(location.search).get('mode');
+if(!mode){
+  const outer=document.querySelector('#outer');
+  outer.hidden=false;
+  for(const [mode,width] of [['mobile',390],['desktop',750]]){
+    const f=document.createElement('iframe');
+    f.title=mode;
+    f.width=width;
+    f.height=720;
+    f.src='?mode='+mode;
+    outer.appendChild(f);
+  }
+}else{
+  const el=document.querySelector('#normalMap');
+  const output=document.querySelector('#selection');
+  el.hidden=false;
+  document.querySelector('#actions').hidden=false;
+  const vv=new EventTarget();
+  vv.height=innerHeight;vv.offsetTop=0;
+  Object.defineProperty(window,'visualViewport',{value:vv});
+  const keyboard=document.querySelector('#simulate-keyboard');
+  document.querySelector('#resize').onclick=()=>{
+    vv.height=300;vv.offsetTop=0;
+    keyboard.style.top='300px';keyboard.hidden=false;
+    vv.dispatchEvent(new Event('resize'));
+  };
+  document.querySelector('#rotate').onclick=()=>{
+    vv.height=210;vv.offsetTop=18;
+    keyboard.style.top='228px';keyboard.hidden=false;
+    vv.dispatchEvent(new Event('scroll'));
+  };
+  const move=()=>{output.textContent='Karte auf Treffer verschoben';keyboard.hidden=true;};
+  window.maplibregl={Marker:class {
+    setLngLat(){return this;}
+    addTo(){document.querySelector('#marker').hidden=false;return this;}
+    remove(){document.querySelector('#marker').hidden=true;}
+  }};
+  const map={
+    getContainer:()=>el,isStyleLoaded:()=>true,fitBounds:move,flyTo:move,jumpTo:move
+  };
+  window.vectormapSearchConfig={
+    mapContainer:['normalMap'],mobileTopSearch:true,
+    apiUrl:'/test-primary',fallbackApiUrl:'/test-fallback',
+    idleMessage:'Bitte Suchbegriff eingeben',emptyMessage:'Keine Treffer',errorMessage:'Suche nicht erreichbar',
+    buttonLabel:'Adresssuche',placeholder:'Adresse oder Ort',labelText:'Adresse oder Ort'
+  };
+  window.vectormapModules={map,searchState:{query:new URLSearchParams(location.search).get('q')||''},baseMap:{registerControl({create}){
+    const control=create(map);
+    el.querySelector('.maplibregl-ctrl-top-right').append(control.onAdd(map));
+  }}};
+  window.fetch=async(url)=>{
+    const parsed=new URL(url), name=parsed.searchParams.get('searchText');
+    await new Promise(r=>setTimeout(r,name.includes('Spät')?1100:80));
+    document.querySelector("#request-state").textContent = "Antwort empfangen: " + name;
+    if(name==='Fehler' || (name==='Fallback' && parsed.pathname==='/test-primary')) return {ok:false};
+    if(name==='Leer') return {ok:true,json:async()=>({results:[]})};
+    return {ok:true,json:async()=>({results:Array.from({length:8},(_,i)=>({
+      attrs:{label:i?name+' · Treffervariante '+i:name,origin:'address',lon:8.73,lat:47.50}
+    }))})};
+  };
+  const src=document.createElement('script');
+  src.src='./assets/js/modules/search-map.js?v=68';
+  document.head.appendChild(src);
+}
+</script>
