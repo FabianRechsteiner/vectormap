@@ -5,6 +5,10 @@
   modules.threeDControlRegistered = true;
   const controlsByMap = new WeakMap();
   modules.threeDState = {
+    getForegroundLayer(map) {
+      const control = controlsByMap.get(map);
+      return control?.enabled ? control.prismaLabels?.beforeLayer : undefined;
+    },
     get(map) {
       const control = controlsByMap.get(map);
       return control?.enabled ? { ...control.layers, building: control.selectedBuilding } : null;
