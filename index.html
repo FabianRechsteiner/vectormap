@@ -16,6 +16,21 @@
   <link rel="stylesheet" href="assets/css/home.css?v=29">
   <link rel="stylesheet" href="assets/css/header.css?v=25">
   <link rel="stylesheet" href="assets/css/footer.css?v=1">
+  <script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three.js",
+  "3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.plugins.js",
+  "maplibre-gl":"https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs",
+  "proj4":"https://cdn.jsdelivr.net/npm/maplibre-gl-three@3.1.0/dist/type-wrappers/proj4-wrapper.js",
+  "geotiff":"https://cdn.jsdelivr.net/npm/maplibre-gl-three@3.1.0/dist/type-wrappers/geotiff-wrapper.js",
+  "maplibre-gl-three":"https://cdn.jsdelivr.net/npm/maplibre-gl-three@3.1.0/dist/maplibre-gl-three.js"
+ }
+}
+</script>
 </head>
 <body>
   <a class="vm-skip" href="#main">Zum Inhalt springen</a>
@@ -65,6 +80,7 @@
           <div class="vm-style-switch" role="group" aria-label="Kartenstil wählen">
             <button type="button" data-home-style="light" aria-pressed="true" disabled>Light Base Map</button>
             <button type="button" data-home-style="gta" aria-pressed="false" disabled>GTA</button>
+            <button type="button" data-home-style="prisma" aria-pressed="false" disabled>Prisma</button>
           </div>
         </div>
         <noscript><p class="vm-map-status">Für die interaktive Karte wird JavaScript benötigt.</p></noscript>
@@ -126,11 +142,19 @@ const styleUrl =
       <div class="site-footer-bottom"><a href="https://github.com/FabianRechsteiner/vectormap" target="_blank" rel="noopener">© Vectormap</a> · Offene Geodaten der Schweiz.</div>
     </div>
   </footer>
-  <script>window.vectormapExampleConfig = { autoInit: false };</script>
+  <script>
+    window.vectormapExampleConfig = {
+      autoInit: false,
+      maplibreCss: "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.css",
+      maplibreJs: "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs"
+    };
+    window.vectormapThreeDConfig = { homePreview: true };
+  </script>
   <script defer src="assets/js/modules/base-map.js"></script>
   <script defer src="assets/js/modules/navigation-control.js"></script>
   <script defer src="assets/js/navigation.js"></script>
-  <script defer src="assets/js/home-map.js?v=25"></script>
+  <script defer src="assets/js/modules/three-d-control.js?v=home-prisma"></script>
+  <script defer src="assets/js/home-map.js?v=27"></script>
   <script src="assets/js/pwa-register.js"></script>
 </body>
 </html>

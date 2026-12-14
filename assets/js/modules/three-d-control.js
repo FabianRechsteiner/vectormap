@@ -13,9 +13,9 @@
       const control = controlsByMap.get(map);
       if (control && !control.enabled) control.setEnabled(true, true, true);
     },
-    deactivateDefault(map) {
+    deactivateDefault(map, moveCamera = true) {
       const control = controlsByMap.get(map);
-      if (control?.automatic) control.setEnabled(false);
+      if (control?.automatic) control.setEnabled(false, moveCamera);
     },
     restore(map, state, automatic = false) {
       const control = controlsByMap.get(map);
@@ -48,6 +48,10 @@
   };
 
   class ThreeDControl {
+    constructor(homePreview = false) {
+      this.homePreview = homePreview;
+    }
+
     onAdd(map) {
       this.map = map;
       controlsByMap.set(map,this);
@@ -60,6 +64,7 @@
       this.root = map.getContainer().closest('[data-mode]');
       this.container = document.createElement('div');
       this.container.className = 'maplibregl-ctrl vectormap-3d-control';
+      if (this.homePreview) this.container.style.display = 'none';
       this.container.innerHTML = `
         <div class="maplibregl-ctrl-group">
           <button type="button" class="maplibregl-ctrl-icon vm-3d-toggle" aria-label="3D-Modus" title="3D-Modus" aria-pressed="false">
@@ -177,7 +182,7 @@
       if (on) {
         this.previousPitch = this.map.getPitch();
         this.previousTerrain = this.map.getTerrain();
-        if (this.map.getStyle()?.layers) void this.attach();
+        if (this.homePreview ? this.map.isStyleLoaded() : this.map.getStyle()?.layers) void this.attach();
         if (moveCamera && this.previousPitch < 40) this.map.easeTo({ pitch: 48, duration: 450 });
         this.updateStatus();
       } else {
@@ -193,7 +198,7 @@
       const current = ++this.revision;
       const map = this.map;
       try {
-        const { installBasemap3D, arrangePrisma3DLabels } = await import(new URL('./basemap-3d.mjs', moduleUrl).href);
+        const { installBasemap3D, arrangePrisma3DLabels, sources3D } = await import(new URL('./basemap-3d.mjs', moduleUrl).href);
         if (current !== this.revision || !this.enabled) return;
         const style = map.getStyle();
         const layers = style.layers;
@@ -219,6 +224,8 @@
         if (isPrisma) this.prismaLabels = arrangePrisma3DLabels(map, layers);
         this.engine = installBasemap3D(map, {
           loadRenderer,
+          ...(this.homePreview ? { tilesets: { ...sources3D,
+            vegetation: { ...sources3D.vegetation, zoom: 14.75 } } } : {}),
           beforeLayer: this.prismaLabels?.beforeLayer,
           terrainSource,
           initialBuilding: this.selectedBuilding,
@@ -283,7 +290,8 @@
     id: 'three-d',
     key: 'threeD',
     position: 'top-right',
-    applyTo: map => map.getContainer().id === 'normalMap',
-    create: () => new ThreeDControl()
+    applyTo: map => map.getContainer().id === 'normalMap' ||
+      (window.vectormapThreeDConfig?.homePreview === true && map.getContainer().id === 'home-map'),
+    create: map => new ThreeDControl(map?.getContainer().id === 'home-map')
   });
 })();

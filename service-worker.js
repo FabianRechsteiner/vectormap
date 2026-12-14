@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v51";
+const CACHE_VERSION = "vectormap-v53";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -39,7 +39,7 @@ const PRECACHE_URLS = [
   "./assets/css/home.css?v=29",
   "./assets/js/theme.js",
   "./assets/js/navigation.js",
-  "./assets/js/home-map.js?v=25",
+  "./assets/js/home-map.js?v=27",
   "./assets/js/license-page.js?v=30",
   "./assets/images/logo_vectormap_transparent.png",
   "./assets/images/logo-dark-filter.svg",
@@ -75,6 +75,7 @@ const PRECACHE_URLS = [
   "./assets/js/modules/share-control.js",
   "./assets/js/modules/three-d-control.js",
   "./assets/js/modules/three-d-control.js?v=prisma-3d-default",
+  "./assets/js/modules/three-d-control.js?v=home-prisma",
   "./assets/js/modules/basemap-3d.mjs",
   "./assets/js/modules/prisma-3d-labels.mjs",
   "./assets/js/modules/building-inspector.mjs",
