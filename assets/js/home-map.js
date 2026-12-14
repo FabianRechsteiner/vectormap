@@ -1,5 +1,6 @@
 (() => {
-  const base = window.vectormapModules?.baseMap;
+  const modules = window.vectormapModules;
+  const base = modules?.baseMap;
   const status = document.getElementById("home-map-status");
   const buttons = [...document.querySelectorAll("[data-home-style]")];
   const activate = document.getElementById("home-map-activate");
@@ -32,10 +33,14 @@
   const place = places[Math.floor(Math.random() * places.length)];
   const styles = {
     light: "styles/ch.vectormap.lightbasemap.json",
-    gta: "styles/ch.vectormap.gta.json"
+    gta: "styles/ch.vectormap.gta.json",
+    prisma: "styles/ch.vectormap.prisma.json"
   };
+  const homeStyles = Object.keys(styles);
+  let currentStyle = homeStyles[Math.floor(Math.random() * homeStyles.length)];
+  const prismaCamera = { pitch: 48, bearing: -24 };
+  const flatCamera = { pitch: 0, bearing: 0 };
   let map;
-  let currentStyle = "light";
   let previewMap;
   let previewStyle = "light";
   const setPreviewStatus = (message) => { previewStatus.textContent = message; previewStatus.hidden = !message; };
@@ -77,22 +82,30 @@
     status.hidden = !message;
   };
   const setBusy = (busy) => buttons.forEach((button) => { button.disabled = busy; });
-  const updateLinks = () => {
-    const suffix = currentStyle === "gta" ? "?style=gta" : "";
+  const updateSelection = () => {
+    buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.homeStyle === currentStyle)));
+    const suffix = currentStyle === "light" ? "" : "?style=" + currentStyle;
     mapLink.href = "maps/map/" + suffix;
     headerLink.href = "maps/map/" + suffix;
   };
   const switchStyle = async (name) => {
-    if (!map || !styles[name] || name === currentStyle) return;
+    if (!map || !homeStyles.includes(name) || name === currentStyle) return;
     setBusy(true);
     setStatus("Kartenstil wird geladen …");
     try {
       const next = await base.loadStyle(styles[name]);
       if (!next) throw new Error("Style unavailable");
+      const wasPrisma = currentStyle === "prisma";
+      if (wasPrisma) modules.threeDState?.deactivateDefault(map, false);
       map.setStyle(next, { diff: false });
       currentStyle = name;
-      buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.homeStyle === name)));
-      updateLinks();
+      if (name === "prisma") {
+        map.jumpTo(prismaCamera);
+        modules.threeDState?.restore(map, {}, true);
+      } else if (wasPrisma) {
+        map.jumpTo(flatCamera);
+      }
+      updateSelection();
       setStatus("");
     } catch (error) {
       console.error(error);
@@ -120,14 +133,23 @@
   const init = async () => {
     try {
       if (!base) throw new Error("Base map module unavailable");
-      map = await base.createMap({
+      const createHomeMap = (style) => base.createMap({
         container: "home-map",
-        styleUrl: styles.light,
+        styleUrl: styles[style],
         center: place.center,
-        zoom: 15,
+        // Keep the initial extent usable even without cadastral detail at zoom 15.
+        zoom: 14.8,
+        ...(style === "prisma" ? prismaCamera : flatCamera),
         controls: { navigation: true, fullscreen: false, geolocate: false, search: true }
       });
+      map = await createHomeMap(currentStyle);
+      if (!map && currentStyle !== "light") {
+        currentStyle = "light";
+        map = await createHomeMap(currentStyle);
+      }
       if (!map) throw new Error("Map unavailable");
+      if (currentStyle === "prisma") modules.threeDState?.restore(map, {}, true);
+      updateSelection();
       initPreview();
       setInteraction(false);
       window.vectormapSearchConfig = {
