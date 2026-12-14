@@ -8,6 +8,14 @@ Plattformhinweis: Servicebedingungen von geodienste.ch: https://geodienste.ch/te
 
 Für die Vectormap-Hintergrundkarten: [© swisstopo](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste) | [© vectormap](https://vectormap.ch/) | [geodienste.ch](https://geodienste.ch/terms-of-use)
 
+## Zusätzliche Quellen für Prisma
+
+- Prisma-Vorschaubilder: Kartenansicht am Stadtgarten Winterthur mit 3D-Gebäuden und Vegetation von [© swisstopo](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste), Hintergrund von Vectormap aus swisstopo- und AV-Daten sowie Gelände von [Mapterhorn](https://mapterhorn.com/attribution/).
+
+- Landrelief und 3D-Gelände: [© Mapterhorn](https://mapterhorn.com/attribution/).
+- Tiefenfarben bei Romanshorn: [swissBATHY3D Bodensee, © swisstopo](https://www.swisstopo.admin.ch/de/hoehenmodell-swissbathy3d). Die Referenzhöhe ist das langjährige Mittel der [BAFU-Messstation Romanshorn 2032](https://www.hydrodaten.admin.ch/de/seen-und-fluesse/stationen-und-daten/2032) (395,59 m ü. M., LN02). Das Raster zeigt keinen aktuellen Wasserstand und dient nicht der Navigation.
+- Für die Tiefenfarben begrenzt die amtliche Vermessung die bekannte Uferlinie. Die AV-Quellen und Nutzungsbedingungen stehen unten.
+
 ## Metadaten
 
 - Bezugsrahmen: Ausgangsdaten LV95, transformiert nach EPSG:4326 (PMTiles in EPSG:4326)

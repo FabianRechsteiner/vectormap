@@ -139,10 +139,12 @@
     const activeMap = getActiveMap();
     const camera = moduleState.urlState.cameraFromMap(activeMap);
     const basemapId = moduleState.basemapState?.getActiveBasemapId?.() || null;
+    const normalStyle = moduleState.basemapState?.getActiveNormalBasemapId?.();
     moduleState.urlState.replaceUrl({
       camera,
       basemapId,
-      style: moduleState.basemapState?.getActiveNormalBasemapId?.() === "vectormap.gta" ? "gta" : null,
+      style: normalStyle === "vectormap.gta" ? "gta" :
+        currentMode === "normal" && normalStyle === "vectormap.prisma" ? "prisma" : null,
       visibleControls: getVisibleControls(),
       mode: currentMode,
       threeD: currentMode === "normal" ? moduleState.threeDState?.get(activeMap) : null,
@@ -536,6 +538,8 @@
       pitchWithRotate: parseBoolean(readValue("pitchWithRotate"), true)
     };
     let initialThreeD = null;
+    let initialPrismaPitch = null;
+    let automaticThreeD = false;
     stateEnabled = parseBoolean(readValue("hash"), true);
     if (stateEnabled && moduleState.urlState) {
       const parsedState = moduleState.urlState.parse(window.location.search);
@@ -545,7 +549,7 @@
       if (parsedState.mode) {
         initialMode = normalizeMode(parsedState.mode, initialMode);
       }
-      if (parsedState.basemapId) {
+      if (parsedState.basemapId && parsedState.basemapId !== "vectormap.prisma") {
         moduleState.basemapState?.setActiveBasemapId?.(parsedState.basemapId);
       }
       if (parsedState.searchQuery) {
@@ -553,6 +557,12 @@
       }
       parseControlState(parsedState.visibleControls);
       initialThreeD = parsedState.threeD;
+      if (initialMode === "normal" && config.normalStyleId === "vectormap.prisma") {
+        const startup = moduleState.urlState.prismaStartup(parsedState);
+        initialThreeD = startup.threeD;
+        automaticThreeD = Boolean(initialThreeD && !parsedState.threeD);
+        initialPrismaPitch = startup.pitch;
+      }
     }
 
     try {
@@ -586,7 +596,7 @@
 
     normalMap = await baseMap.createMap({
       container: "normalMap",
-      styleUrl: styleLeft,
+      styleUrl: config.normalStyleUrl || styleLeft,
       attributionControl: false,
       controls: controlsInteractive,
       fullscreenContainer: rootEl,
@@ -613,7 +623,8 @@
     }
 
     normalMap.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
+      window.vectormapCompactAttribution?.(maplibregl) ??
+        new maplibregl.AttributionControl({ compact: true }),
       "bottom-right"
     );
     beforeMap.addControl(
@@ -745,7 +756,10 @@
 
     applyMode(initialMode, { preserveCamera: false });
     if (currentMode === "normal" && initialThreeD) {
-      moduleState.threeDState?.restore(normalMap, initialThreeD);
+      moduleState.threeDState?.restore(normalMap, initialThreeD, automaticThreeD);
+    }
+    if (currentMode === "normal" && initialPrismaPitch !== null && normalMap.getPitch() !== initialPrismaPitch) {
+      normalMap.jumpTo({ pitch: initialPrismaPitch });
     }
     updateUrlState();
     updateToggleButtons();

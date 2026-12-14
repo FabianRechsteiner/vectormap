@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="../assets/js/theme.js"></script>
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=prisma-preview">
   <link rel="stylesheet" href="../assets/css/tokens.css?v=26">
   <link rel="stylesheet" href="../assets/css/pages.css?v=29">
   <link rel="stylesheet" href="../assets/css/header.css?v=25">
@@ -46,8 +46,8 @@
       <div class="site-container">
         <div class="reveal">
           <p class="eyebrow">Styles</p>
-          <h1 class="hero-title">Eine Karte. Zwei Stile.</h1>
-          <p class="hero-lead">Entdecke die Light Base Map und den GTA-inspirierten Kartenstil.</p>
+          <h1 class="hero-title">Eine Karte. Drei Stile.</h1>
+          <p class="hero-lead">Entdecke die Light Base Map, den GTA-inspirierten Kartenstil und Prisma.</p>
         </div>
       </div>
     </section>
@@ -67,7 +67,7 @@
             <div class="style-grid stagger">
               <article class="style-card">
                 <div class="style-preview style-preview--neutral">
-                  <iframe title="Basiskarte Vorschau" loading="lazy" src="../maps/base/?preview=1" allowfullscreen></iframe>
+                  <iframe title="Basiskarte Vorschau" loading="lazy" src="../maps/base/?preview=altstadt" allowfullscreen></iframe>
                 </div>
                 <div>
                   <h3 class="card-title">Light Base Map</h3>
@@ -80,7 +80,7 @@
               </article>
               <article class="style-card">
                 <div class="style-preview style-preview--neutral">
-                  <iframe title="GTA Kartenstil Vorschau" loading="lazy" src="../maps/base/?style=gta&amp;preview=1" allowfullscreen></iframe>
+                  <iframe title="GTA Kartenstil Vorschau" loading="lazy" src="../maps/base/?style=gta&amp;preview=altstadt" allowfullscreen></iframe>
                 </div>
                 <div>
                   <h3 class="card-title">GTA</h3>
@@ -89,6 +89,20 @@
                 <div class="style-card-links">
                   <a class="card-link" href="ch.vectormap.gta.json">Style-JSON ansehen <span>→</span></a>
                   <a class="card-link" href="../maps/map/?style=gta" target="_blank" rel="noopener">In der Karte öffnen <span>→</span></a>
+                </div>
+              </article>
+              <article class="style-card">
+                <div class="style-preview style-preview--neutral style-preview--prisma">
+                  <img src="../assets/prisma/preview-winterthur-altstadt-3d.webp" alt="Prisma in 3D: Winterthurer Altstadt mit Bahnhof und Stadtgarten" loading="lazy" decoding="async" width="768" height="432">
+                </div>
+                <div>
+                  <h3 class="card-title">Prisma</h3>
+                  <p class="card-text">Orte und Landschaften in 2D oder mit Gelände und 3D-Gebäuden erkunden.</p>
+                  <small class="style-preview-credit">Winterthur · <a href="https://www.swisstopo.admin.ch/de/faq-kostenlose-geodaten">© swisstopo</a> · <a href="../">Vectormap</a> · <a href="https://mapterhorn.com/">© Mapterhorn</a></small>
+                </div>
+                <div class="style-card-links">
+                  <a class="card-link" href="ch.vectormap.prisma.json">Style-JSON ansehen <span>→</span></a>
+                  <a class="card-link" href="../maps/map/?style=prisma&amp;mode=normal&amp;3d=1&amp;lng=8.7274&amp;lat=47.4991&amp;z=16.15&amp;br=-14&amp;pt=52" target="_blank" rel="noopener">In 3D öffnen <span>→</span></a>
                 </div>
               </article>
             </div>

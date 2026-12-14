@@ -59,7 +59,9 @@
   ></div>
 
   <script>
-    if (new URLSearchParams(window.location.search).get("style") === "gta") {
+    const params = new URLSearchParams(window.location.search);
+    const prismaStyle = params.get("style") === "prisma" || params.get("bm") === "vectormap.prisma";
+    if (!prismaStyle && params.get("style") === "gta") {
       const root = document.getElementById("compare-root");
       root.dataset.styleLeft = "../../styles/ch.vectormap.gta.json";
       root.dataset.leftBasemapId = "vectormap.gta";
@@ -82,10 +84,16 @@
       pmtilesJs: "https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"
     };
 
-    window.vectormapCompareConfig = { containerId: "compare-root" };
+    window.vectormapCompareConfig = {
+      containerId: "compare-root",
+      normalStyleId: prismaStyle ? "vectormap.prisma" : undefined,
+      normalStyleUrl: prismaStyle ? "../../styles/ch.vectormap.prisma.json" : undefined
+    };
     window.vectormapBasemapControlConfig = {
       initialBasemapId: document.getElementById("compare-root").dataset.leftBasemapId,
-      initialNormalBasemapId: document.getElementById("compare-root").dataset.leftBasemapId,
+      initialNormalBasemapId: prismaStyle ? "vectormap.prisma" : document.getElementById("compare-root").dataset.leftBasemapId,
+      basemapIds: ["vectormap.light", "vectormap.prisma", "vectormap.gta", "swisstopo.light",
+        "swisstopo.basemap", "swisstopo.imagery", "openfreemap.liberty", "openfreemap.positron", "openfreemap.dark"],
       initialRightBasemapId: "swisstopo.light",
       position: "bottom-left"
     };
@@ -106,16 +114,17 @@
   </script>
   <script src="../../assets/js/map-page-pwa.js"></script>
   <script src="../../assets/js/modules/base-map.js"></script>
-  <script src="../../assets/js/modules/url-state.js"></script>
+  <script src="../../assets/js/modules/url-state.js?v=prisma-3d-default"></script>
   <script src="../../assets/js/modules/fullscreen-control.js"></script>
   <script src="../../assets/js/modules/navigation-control.js"></script>
   <script src="../../assets/js/modules/geolocate-control.js"></script>
   <script src="../../assets/js/modules/search-map.js"></script>
-  <script src="../../assets/js/modules/basemap-control.js"></script>
+  <script src="../../assets/js/modules/basemap-control.js?v=prisma-3d-default"></script>
   <script src="../../assets/js/modules/home-control.js"></script>
   <script src="../../assets/js/modules/ogc-control.js"></script>
   <script src="../../assets/js/modules/share-control.js"></script>
-  <script src="../../assets/js/modules/three-d-control.js"></script>
-  <script src="../../assets/js/modules/compare-map.js"></script>
+  <script src="../../assets/js/modules/three-d-control.js?v=prisma-3d-default"></script>
+  <script src="../../assets/js/modules/compact-attribution.js"></script>
+  <script src="../../assets/js/modules/compare-map.js?v=prisma-3d-default"></script>
 </body>
 </html>

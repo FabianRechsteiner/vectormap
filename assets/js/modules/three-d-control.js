@@ -9,9 +9,17 @@
       const control = controlsByMap.get(map);
       return control?.enabled ? { ...control.layers, building: control.selectedBuilding } : null;
     },
-    restore(map, state) {
+    activateDefault(map) {
       const control = controlsByMap.get(map);
-      if (control && state) control.restore(state);
+      if (control && !control.enabled) control.setEnabled(true, true, true);
+    },
+    deactivateDefault(map) {
+      const control = controlsByMap.get(map);
+      if (control?.automatic) control.setEnabled(false);
+    },
+    restore(map, state, automatic = false) {
+      const control = controlsByMap.get(map);
+      if (control && state) control.restore(state, automatic);
     }
   };
   const notifyChange = () => window.dispatchEvent(new CustomEvent('vectormap:3d-change'));
@@ -23,7 +31,7 @@
   const source = maxzoom => ({
     type: 'raster-dem', url: 'https://tiles.mapterhorn.com/tilejson.json',
     encoding: 'terrarium', tileSize: 512, maxzoom,
-    attribution: '<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://docs.geo.admin.ch/visualize-data/3d-tiles.html">3D: © swisstopo</a>'
+    attribution: '<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://docs.geo.admin.ch/visualize-data/3d-tiles.html">© swisstopo</a>'
   });
   const dependencies = [
     'https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js',
@@ -110,6 +118,10 @@
         if (!this.enabled) return;
         this.engine?.dispose();
         this.engine = null;
+        this.prismaLabels?.dispose(false);
+        this.prismaLabels = null;
+        this.ownsRelief = false;
+        this.activeTerrainSource = null;
         this.reliefVisibility.clear();
         this.previousTerrain = map.getTerrain();
         void this.attach();
@@ -127,7 +139,7 @@
       return this.container;
     }
 
-    restore(state) {
+    restore(state, automatic) {
       this.selectedBuilding = state.buildings === false ? null : state.building ?? null;
       for (const input of this.panel.querySelectorAll('[data-tileset]')) {
         const key = input.dataset.tileset;
@@ -135,7 +147,7 @@
         this.engine?.setEnabled(key,this.layers[key]);
       }
       // The link already contains the requested camera; activation must not change it.
-      if (!this.enabled) this.setEnabled(true, false);
+      if (!this.enabled) this.setEnabled(true, false, automatic);
       else {
         this.engine?.restoreBuilding(this.selectedBuilding);
         notifyChange();
@@ -155,7 +167,8 @@
         zoom < 15 && this.layers.vegetation ? 'Bäume erscheinen ab Zoom 15.' : '';
     }
 
-    setEnabled(on, moveCamera = true) {
+    setEnabled(on, moveCamera = true, automatic = false) {
+      this.automatic = on && automatic;
       this.enabled = on;
       this.toggle.setAttribute('aria-pressed', String(on));
       this.options.hidden = !on;
@@ -180,11 +193,17 @@
       const current = ++this.revision;
       const map = this.map;
       try {
-        const { installBasemap3D } = await import(new URL('./basemap-3d.mjs', moduleUrl).href);
+        const { installBasemap3D, arrangePrisma3DLabels } = await import(new URL('./basemap-3d.mjs', moduleUrl).href);
         if (current !== this.revision || !this.enabled) return;
-        const layers = map.getStyle().layers;
-        if (!map.getSource(TERRAIN)) map.addSource(TERRAIN, source(17));
-        if (!map.getSource(RELIEF)) map.addSource(RELIEF, source(14));
+        const style = map.getStyle();
+        const layers = style.layers;
+        const isPrisma = style.metadata?.["vectormap:style"] === "prisma";
+        const styleRelief = isPrisma && map.getLayer(HILLSHADE) && map.getSource(RELIEF);
+        const terrainSource = styleRelief ? RELIEF : TERRAIN;
+        this.activeTerrainSource = terrainSource;
+        this.ownsRelief = !styleRelief;
+        if (!map.getSource(terrainSource)) map.addSource(terrainSource, source(17));
+        if (this.ownsRelief && !map.getSource(RELIEF)) map.addSource(RELIEF, source(14));
         for (const layer of layers) {
           if (layer.source !== 'relief_v1.0.0') continue;
           this.reliefVisibility.set(layer.id, layer.layout?.visibility ?? 'visible');
@@ -192,11 +211,16 @@
         }
         if (!map.getLayer(HILLSHADE)) map.addLayer({
           id: HILLSHADE, type: 'hillshade', source: RELIEF,
-          paint: { 'hillshade-exaggeration': 0.26, 'hillshade-shadow-color': '#566054',
-            'hillshade-highlight-color': '#fffdf3', 'hillshade-accent-color': '#708071' }
-        }, layers.find(layer => ['line', 'symbol'].includes(layer.type))?.id);
+          paint: isPrisma ? { 'hillshade-exaggeration': 0.33, 'hillshade-shadow-color': '#3d5362',
+            'hillshade-highlight-color': '#f7f4e9', 'hillshade-accent-color': '#7b847e', 'hillshade-illumination-direction': 315 }
+            : { 'hillshade-exaggeration': 0.26, 'hillshade-shadow-color': '#566054',
+              'hillshade-highlight-color': '#fffdf3', 'hillshade-accent-color': '#708071' }
+        }, (isPrisma ? layers.find(layer => layer.id === "water") : null)?.id ?? layers.find(layer => ['line', 'symbol'].includes(layer.type))?.id);
+        if (isPrisma) this.prismaLabels = arrangePrisma3DLabels(map, layers);
         this.engine = installBasemap3D(map, {
           loadRenderer,
+          beforeLayer: this.prismaLabels?.beforeLayer,
+          terrainSource,
           initialBuilding: this.selectedBuilding,
           onBuildingSelection: id => {
             if (this.selectedBuilding !== id) {
@@ -210,6 +234,7 @@
             console.warn('Vectormap 3D:', message, error);
           }
         });
+        this.prismaLabels?.syncPins();
         for (const [key, visible] of Object.entries(this.layers)) this.engine.setEnabled(key, visible);
         this.updateStatus();
       } catch (error) {
@@ -226,14 +251,20 @@
       ++this.revision;
       this.engine?.dispose();
       this.engine = null;
+      this.prismaLabels?.dispose();
+      this.prismaLabels = null;
       const map = this.map;
-      if (map.getTerrain()?.source === TERRAIN) map.setTerrain(this.previousTerrain || null);
-      if (map.getLayer(HILLSHADE)) map.removeLayer(HILLSHADE);
+      if (this.activeTerrainSource && map.getTerrain()?.source === this.activeTerrainSource)
+        map.setTerrain(this.previousTerrain || null);
+      this.activeTerrainSource = null;
+      if (this.ownsRelief && map.getLayer(HILLSHADE)) map.removeLayer(HILLSHADE);
       for (const [id, visibility] of this.reliefVisibility) {
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
       }
       this.reliefVisibility.clear();
-      for (const id of [TERRAIN, RELIEF]) if (map.getSource(id)) map.removeSource(id);
+      if (map.getSource(TERRAIN)) map.removeSource(TERRAIN);
+      if (this.ownsRelief && map.getSource(RELIEF)) map.removeSource(RELIEF);
+      this.ownsRelief = false;
     }
 
     onRemove() {

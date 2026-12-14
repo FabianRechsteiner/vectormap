@@ -196,6 +196,15 @@ Examples:
 - gross
 - Massstab
 
+### Names for New Map Styles
+
+Apply the **Neonmoos rule** to new public style names unless the user explicitly chooses another name. **Prisma** is the approved name for this style:
+
+- Combine two familiar words into a short German compound. One word must evoke a landscape, settlement, or recognisable place feature, such as a ridge, moss, bay, harbour, or alley. Pair it with a word from another domain, such as light, materials, weather, or technology, so the combination is surprising. Either word can come first.
+- Prefer two to four syllables and a name that is easy to say, spell, and remember and sounds distinct from existing style names. Avoid animal-themed names and purely descriptive feature names.
+- Illustrative examples: `Neonmoos`, `Samtgrat`, `Glasbucht`, `Tintengasse`. The name evokes a place; it does not have to describe what the style shows. Use the preview and a short subtitle to explain that.
+- Apply this rule only to new display names. Keep existing display names, technical style IDs, and shared URLs unchanged.
+
 ### Documentation
 
 - README files may contain technical information.

@@ -29,7 +29,8 @@
     const params = new URLSearchParams(window.location.search);
     window.vectormapExampleConfig = {
       ...(params.get("style") === "gta" ? { styleUrl: "../../styles/ch.vectormap.gta.json" } : {}),
-      ...(params.has("preview") ? { zoom: 14, controls: { fullscreen: false, navigation: false } } : {})
+      ...(params.has("preview") ? { zoom: 14, controls: { fullscreen: false, navigation: false } } : {}),
+      ...(params.get("preview") === "altstadt" ? { center: [8.7274, 47.4991], zoom: 15.75 } : {})
     };
     window.vectormapMapPwa = {
       name: "Vectormap Basiskarte",
