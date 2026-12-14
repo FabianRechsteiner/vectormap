@@ -198,7 +198,7 @@ Examples:
 
 ### Names for New Map Styles
 
-Apply the **Neonmoos rule** to the public display name of every new map style:
+Apply the **Neonmoos rule** to new public style names unless the user explicitly chooses another name. **Prisma** is the approved name for this style:
 
 - Combine two familiar words into a short German compound. One word must evoke a landscape, settlement, or recognisable place feature, such as a ridge, moss, bay, harbour, or alley. Pair it with a word from another domain, such as light, materials, weather, or technology, so the combination is surprising. Either word can come first.
 - Prefer two to four syllables and a name that is easy to say, spell, and remember and sounds distinct from existing style names. Avoid animal-themed names and purely descriptive feature names.

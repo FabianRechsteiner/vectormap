@@ -117,7 +117,7 @@
     if (typeof state.basemapId === "string" && state.basemapId.trim()) {
       params.set("bm", state.basemapId.trim());
     }
-    if (state.style === "gta" || state.style === "stadtlandschaft") {
+    if (state.style === "gta" || state.style === "prisma") {
       params.set("style", state.style);
     }
 

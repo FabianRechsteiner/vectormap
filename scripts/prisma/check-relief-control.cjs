@@ -22,7 +22,7 @@ async function scenario(city) {
   const layers = [{id:'water',type:'fill'},...(city?[{id:shade,source:'vm-relief',type:'hillshade'}]:[])];
   let terrain;
   const map = {
-    getStyle:()=>({layers,metadata:city?{'vectormap:style':'stadtlandschaft'}:{}}),
+    getStyle:()=>({layers,metadata:city?{'vectormap:style':'prisma'}:{}}),
     getSource:id=>sources.has(id),
     addSource:id=>{assert(!sources.has(id));sources.add(id);},
     removeSource:id=>assert(sources.delete(id)),

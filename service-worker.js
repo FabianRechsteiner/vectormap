@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v45";
+const CACHE_VERSION = "vectormap-v46";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -45,13 +45,13 @@ const PRECACHE_URLS = [
   "./assets/css/maplibre-gl-compare.css",
   "./styles/ch.vectormap.lightbasemap.json",
   "./styles/ch.vectormap.gta.json",
-  "./styles/ch.vectormap.stadtlandschaft.json",
-  "./assets/stadtlandschaft/style-preview.svg",
-  "./assets/stadtlandschaft/materials-v2.json",
-  "./assets/stadtlandschaft/materials-v2.png",
-  "./assets/stadtlandschaft/materials-v2@2x.json",
-  "./assets/stadtlandschaft/materials-v2@2x.png",
-  "./assets/stadtlandschaft/romanshorn-water-depth-av.webp",
+  "./styles/ch.vectormap.prisma.json",
+  "./assets/prisma/style-preview.svg",
+  "./assets/prisma/materials-v2.json",
+  "./assets/prisma/materials-v2.png",
+  "./assets/prisma/materials-v2@2x.json",
+  "./assets/prisma/materials-v2@2x.png",
+  "./assets/prisma/romanshorn-water-depth-av.webp",
   "./av.json",
   "./assets/data/kantonsgrenzen.geojson",
   "./assets/js/pwa-register.js",

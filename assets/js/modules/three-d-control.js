@@ -188,8 +188,8 @@
         if (current !== this.revision || !this.enabled) return;
         const style = map.getStyle();
         const layers = style.layers;
-        const city = style.metadata?.["vectormap:style"] === "stadtlandschaft";
-        const styleRelief = city && map.getLayer(HILLSHADE) && map.getSource(RELIEF);
+        const isPrisma = style.metadata?.["vectormap:style"] === "prisma";
+        const styleRelief = isPrisma && map.getLayer(HILLSHADE) && map.getSource(RELIEF);
         const terrainSource = styleRelief ? RELIEF : TERRAIN;
         this.activeTerrainSource = terrainSource;
         this.ownsRelief = !styleRelief;
@@ -202,12 +202,12 @@
         }
         if (!map.getLayer(HILLSHADE)) map.addLayer({
           id: HILLSHADE, type: 'hillshade', source: RELIEF,
-          paint: city ? { 'hillshade-exaggeration': 0.33, 'hillshade-shadow-color': '#3d5362',
+          paint: isPrisma ? { 'hillshade-exaggeration': 0.33, 'hillshade-shadow-color': '#3d5362',
             'hillshade-highlight-color': '#f7f4e9', 'hillshade-accent-color': '#7b847e', 'hillshade-illumination-direction': 315 }
             : { 'hillshade-exaggeration': 0.26, 'hillshade-shadow-color': '#566054',
               'hillshade-highlight-color': '#fffdf3', 'hillshade-accent-color': '#708071' }
-        }, (city ? layers.find(layer => layer.id === "water") : null)?.id ?? layers.find(layer => ['line', 'symbol'].includes(layer.type))?.id);
-        if (city) this.prismaLabels = arrangePrisma3DLabels(map, layers);
+        }, (isPrisma ? layers.find(layer => layer.id === "water") : null)?.id ?? layers.find(layer => ['line', 'symbol'].includes(layer.type))?.id);
+        if (isPrisma) this.prismaLabels = arrangePrisma3DLabels(map, layers);
         this.engine = installBasemap3D(map, {
           loadRenderer,
           beforeLayer: this.prismaLabels?.beforeLayer,

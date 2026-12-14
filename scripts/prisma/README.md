@@ -1,6 +1,6 @@
 # Prisma
 
-Prisma ist eine Hintergrundkarte für die Hauptkarte, in 2D und 3D. Der technische Stilname in bestehenden Kartenlinks bleibt `stadtlandschaft`. Für die 3D-Ansicht kann `3d=1` ergänzt werden. Die Vergleichsansicht verwendet weiterhin ihre bestehenden Stile.
+Prisma ist eine Hintergrundkarte für die Hauptkarte, in 2D und 3D. In Kartenlinks heisst der Stil `style=prisma`; die Grundkarten-ID ist `vectormap.prisma`. Für die 3D-Ansicht kann `3d=1` ergänzt werden. Die Vergleichsansicht verwendet weiterhin ihre bestehenden Stile.
 
 Unter Zoom 15 stammen die vereinfachten Grundflächen von swisstopo. Ab Zoom 15 übernimmt die Vectormap-Bodenbedeckung, ohne doppelte Wasser- oder gewöhnliche Landflächen. AV-Daten sind nicht flächendeckend verfügbar; ausserhalb ihrer Abdeckung gibt es bei hoher Vergrösserung keinen Rückfall auf gröbere Geometrien. Materialmuster sind illustrativ, keine einzeln kartierten Beläge oder Beete.
 
@@ -14,10 +14,10 @@ Für die statischen Kartenstile ist kein Build nötig. Die folgenden Befehle die
 
 ```sh
 work=$(mktemp -d)
-python3 scripts/stadtlandschaft/make-bathy.py /pfad/zum/bodensee-archiv.zip "$work"
-python3 scripts/stadtlandschaft/clip-bathy.py "$work" \
-  scripts/stadtlandschaft/data/av-land-blocker-1536x1600.png assets/stadtlandschaft
-python3 scripts/stadtlandschaft/make-style.py .
+python3 scripts/prisma/make-bathy.py /pfad/zum/bodensee-archiv.zip "$work"
+python3 scripts/prisma/clip-bathy.py "$work" \
+  scripts/prisma/data/av-land-blocker-1536x1600.png assets/prisma
+python3 scripts/prisma/make-style.py .
 ```
 
 Die mitgelieferte Maske rasterisiert alle Nicht-Wasserflächen von AV Bodenbedeckung bei Zoom 15 im gleichen Web-Mercator-Ausschnitt. Archivstand, Ausschnitt, Kachelprüfsummen und Maskenprüfsumme stehen in [`data/provenance.json`](data/provenance.json). Die Maske entfernt bekannte Landflächen und erweitert nie die gemessene Abdeckung.
@@ -25,9 +25,9 @@ Die mitgelieferte Maske rasterisiert alle Nicht-Wasserflächen von AV Bodenbedec
 ## Prüfen
 
 ```sh
-node scripts/stadtlandschaft/check-style.cjs
-node scripts/stadtlandschaft/check-labels.mjs
-node scripts/stadtlandschaft/check-relief-control.cjs
+node scripts/prisma/check-style.cjs
+node scripts/prisma/check-labels.mjs
+node scripts/prisma/check-relief-control.cjs
 ```
 
 Die Tests prüfen Stil, URL-Zustand und 3D-Integration ohne GPU. Für eine visuelle Kontrolle eignen sich die Winterthurer Altstadt, der Eulachpark und das Ufer bei Romanshorn. Auf einem Mobilgerät sind zusätzlich Bildrate, Lesbarkeit und Gebäudeauswahl zu prüfen.

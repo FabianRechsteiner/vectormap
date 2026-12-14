@@ -144,7 +144,7 @@
       camera,
       basemapId,
       style: normalStyle === "vectormap.gta" ? "gta" :
-        currentMode === "normal" && normalStyle === "vectormap.stadtlandschaft" ? "stadtlandschaft" : null,
+        currentMode === "normal" && normalStyle === "vectormap.prisma" ? "prisma" : null,
       visibleControls: getVisibleControls(),
       mode: currentMode,
       threeD: currentMode === "normal" ? moduleState.threeDState?.get(activeMap) : null,
@@ -547,7 +547,7 @@
       if (parsedState.mode) {
         initialMode = normalizeMode(parsedState.mode, initialMode);
       }
-      if (parsedState.basemapId && parsedState.basemapId !== "vectormap.stadtlandschaft") {
+      if (parsedState.basemapId && parsedState.basemapId !== "vectormap.prisma") {
         moduleState.basemapState?.setActiveBasemapId?.(parsedState.basemapId);
       }
       if (parsedState.searchQuery) {

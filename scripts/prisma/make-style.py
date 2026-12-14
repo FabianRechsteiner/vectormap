@@ -1,7 +1,7 @@
 import json, pathlib, random, sys
 from PIL import Image, ImageDraw, ImageFilter
 root=pathlib.Path(sys.argv[1])
-asset=root/'assets/stadtlandschaft'
+asset=root/'assets/prisma'
 asset.mkdir(parents=True,exist_ok=True)
 patterns={}
 for name in ['garden','meadow','forest','vine','stone','reed','path','road']:
@@ -65,8 +65,8 @@ s['sources']['vm-relief']={
  'attribution':'<a href="https://mapterhorn.com/attribution/">© Mapterhorn</a> | <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissbathy3d">Tiefenfarben Romanshorn: © swisstopo</a>'
 }
 s['name']='Vectormap Prisma'
-s['metadata']={'vectormap:style':'stadtlandschaft','vectormap:revision':13}
-s['sprite']=[{'id':'default','url':s['sprite']},{'id':'stadt','url':'/assets/stadtlandschaft/materials-v2'}]
+s['metadata']={'vectormap:style':'prisma','vectormap:revision':13}
+s['sprite']=[{'id':'default','url':s['sprite']},{'id':'stadt','url':'/assets/prisma/materials-v2'}]
 # Use a consistent colour family for the generalized swisstopo base and
 # AV refinements. AV brings finer shapes, not a completely new palette.
 water='#8ca4a9'  # Muted water matte, shared by the two geometry sources
@@ -188,7 +188,7 @@ for args in [
 filename='romanshorn-water-depth-av.webp'
 if not (asset/filename).is_file(): raise FileNotFoundError(asset/filename)
 depth_source='stadt-romanshorn-depth'
-s['sources'][depth_source]={'type':'image','url':f'/assets/stadtlandschaft/{filename}','coordinates':[[9.365,47.589],[9.417,47.589],[9.417,47.551],[9.365,47.551]]}
+s['sources'][depth_source]={'type':'image','url':f'/assets/prisma/{filename}','coordinates':[[9.365,47.589],[9.417,47.589],[9.417,47.551],[9.365,47.551]]}
 insert({'id':'stadt-lake-depth','type':'raster','source':depth_source,'minzoom':11,
         'paint':{'raster-fade-duration':0,'raster-resampling':'linear','raster-opacity':ramp(11,0,14,1)}},'water_outline')
-(root/'styles/ch.vectormap.stadtlandschaft.json').write_text(json.dumps(s,ensure_ascii=False,separators=(',',':'))+'\n')
+(root/'styles/ch.vectormap.prisma.json').write_text(json.dumps(s,ensure_ascii=False,separators=(',',':'))+'\n')

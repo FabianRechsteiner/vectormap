@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {arrangePrisma3DLabels} from '../../assets/js/modules/prisma-3d-labels.mjs';
 
-const style = JSON.parse(readFileSync(new URL('../../styles/ch.vectormap.stadtlandschaft.json', import.meta.url)));
+const style = JSON.parse(readFileSync(new URL('../../styles/ch.vectormap.prisma.json', import.meta.url)));
 const original = style.layers.map(x => x.id);
 const order = [...original], entries = new Map(style.layers.map(l => [l.id, structuredClone(l)]));
 const events = new Map(), images = new Map();

@@ -4,7 +4,7 @@ const path = require('node:path');
 
 const root = process.argv[2] ?? '.';
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
-const style = JSON.parse(read('styles/ch.vectormap.stadtlandschaft.json'));
+const style = JSON.parse(read('styles/ch.vectormap.prisma.json'));
 const ids = style.layers.map(layer => layer.id);
 const omitted = ['LS_Liegenschaften', 'LS_Liegenschaften_projektiert', 'LS_Grenzpunkte'];
 const lightIds = JSON.parse(read('styles/ch.vectormap.lightbasemap.json')).layers.map(layer => layer.id);
@@ -89,7 +89,7 @@ assert(!ids.includes('stadt-lake-shade'));
 assert(!style.sources['stadt-romanshorn-shade']);
 const depthSource = style.sources['stadt-romanshorn-depth'];
 assert.equal(layer('stadt-lake-depth').source, 'stadt-romanshorn-depth');
-assert.equal(depthSource.url, '/assets/stadtlandschaft/romanshorn-water-depth-av.webp');
+assert.equal(depthSource.url, '/assets/prisma/romanshorn-water-depth-av.webp');
 assert(fs.statSync(path.join(root, depthSource.url)).size > 1000);
 
 const sprite = style.sprite.find(entry => entry.id === 'stadt').url;
@@ -107,15 +107,15 @@ assert.match(sourceAttribution, /© Mapterhorn/);
 assert.match(sourceAttribution, /Tiefenfarben Romanshorn: © swisstopo/);
 const app = read('maps/map/index.html');
 const cache = read('service-worker.js');
-assert(!/stadtlandschaft-info/.test(app + cache));
+assert(!/prisma-info/.test(app + cache));
 assert(read('assets/js/modules/compare-map.js').includes('new maplibregl.AttributionControl({ compact: true })'));
-const publicAssets = [depthSource.url, '/assets/stadtlandschaft/style-preview.svg',
+const publicAssets = [depthSource.url, '/assets/prisma/style-preview.svg',
   ...['', '@2x'].flatMap(suffix => ['json', 'png'].map(ext => sprite + suffix + '.' + ext))];
 for (const asset of publicAssets) assert(cache.includes('"./' + asset.slice(1) + '"'), asset);
 
 const vm = require('node:vm');
-for (const query of ['?style=stadtlandschaft', '?bm=vectormap.stadtlandschaft', '?style=gta', '']) {
-  const isPrisma = query.includes('stadtlandschaft');
+for (const query of ['?style=prisma', '?bm=vectormap.prisma', '?style=gta', '']) {
+  const isPrisma = query.includes('prisma');
   const root = {dataset: {leftBasemapId: 'vectormap.light'}};
   const window = {location: {search: query, hash: ''}};
   vm.runInNewContext(app.match(/<script>\s*const params = new URLSearchParams[\s\S]+?<\/script>/)[0]
@@ -123,15 +123,15 @@ for (const query of ['?style=stadtlandschaft', '?bm=vectormap.stadtlandschaft', 
     URLSearchParams, window, document: {getElementById: () => root}
   });
   assert.equal(window.vectormapCompareConfig.normalStyleUrl,
-    isPrisma ? '../../styles/ch.vectormap.stadtlandschaft.json' : undefined);
+    isPrisma ? '../../styles/ch.vectormap.prisma.json' : undefined);
   assert.equal(window.vectormapBasemapControlConfig.initialNormalBasemapId,
-    'vectormap.' + (isPrisma ? 'stadtlandschaft' : query ? 'gta' : 'light'));
+    'vectormap.' + (isPrisma ? 'prisma' : query ? 'gta' : 'light'));
   vm.runInNewContext(read('assets/js/modules/url-state.js'), {window, URLSearchParams});
   const state = window.vectormapModules.urlState;
   const selection = 'gml:example-building';
-  const share = state.serialize({style: isPrisma ? 'stadtlandschaft' : query ? 'gta' : null,
+  const share = state.serialize({style: isPrisma ? 'prisma' : query ? 'gta' : null,
     mode: 'normal', threeD: {buildings: true, vegetation: false, building: selection}});
-  assert.equal(share.get('style'), isPrisma ? 'stadtlandschaft' : query ? 'gta' : null);
+  assert.equal(share.get('style'), isPrisma ? 'prisma' : query ? 'gta' : null);
   assert.equal(state.parse('?' + share).threeD.building, selection);
   assert.equal(state.parse('?' + share).threeD.vegetation, false);
 }
