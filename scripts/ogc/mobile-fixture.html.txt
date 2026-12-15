@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vectormap Layer-Suche · Regressionstest</title>
+<style>body{margin:0;font:16px sans-serif} iframe{vertical-align:top; border:1px solid #444; max-width:100%} #normalMap{min-height:80px}</style>
+<div id="normalMap" hidden></div>
+<div id="simulation" hidden>
+  <button id="keyboard">Tastatur simulieren</button>
+  <button id="restore">Tastatur aus</button>
+  <button id="switch">Grundkarte wechseln</button>
+  <button id="fallback">Stil ohne Hook ersetzen</button>
+  <button id="late">Späte Grundkartenebene</button>
+  <button id="labels">Prisma-Labels</button>
+  <button id="buildings">3D-Gebäude laden</button>
+  <button id="trees">3D-Bäume laden</button>
+  <output id="raster-count">0</output>
+  <output id="map-state" hidden></output>
+</div>
+<script>
+const mode = new URLSearchParams(location.search).get('mode');
+if (!mode) {
+  for (const [name,width,height] of [['mobile',320,670],['landscape',620,340],['desktop',1000,650]]) {
+    const f=document.createElement('iframe'); f.title=name; f.width=width; f.height=height; f.src='?mode='+name;
+    document.body.appendChild(f);
+  }
+} else {
+  const el=document.querySelector('#normalMap');
+  const sim=document.querySelector('#simulation');
+  el.hidden=false; sim.hidden=false;
+  const vv=new EventTarget();
+  Object.assign(vv,{width:innerWidth,height:innerHeight,offsetLeft:0,offsetTop:0});
+  Object.defineProperty(window,'visualViewport',{value:vv});
+  document.querySelector('#keyboard').onclick=()=>{
+    Object.assign(vv,{height:215,offsetTop:14});
+    vv.dispatchEvent(new Event('resize'));
+  };
+  document.querySelector('#restore').onclick=()=>{
+    Object.assign(vv,{height:innerHeight,offsetTop:0});
+    vv.dispatchEvent(new Event('resize'));
+  };
+  // Test controls remain reachable for visual-viewport simulation without modifying the production module.
+  sim.addEventListener('click', event => event.stopPropagation());
+  sim.style.cssText='position:fixed;z-index:21;right:0;bottom:0;background:white';
+  const raster=document.querySelector('#raster-count');
+  const sources=new Map(), layers=new Map(), events=new Map();
+  let revision=0, moves=0, foreground;
+  const syncOutput=()=>{
+    raster.value=[...layers.values()].filter(x=>x.type==='raster').length;
+    document.querySelector('#map-state').textContent=JSON.stringify({moves, layers:[...layers.values()]});
+  };
+  const emit=type=>{for (const cb of events.get(type)||[]) cb();};
+  const map={
+    getContainer:()=>el,
+    on(type,cb){if(!events.has(type)) events.set(type,new Set());events.get(type).add(cb);},
+    off(type,cb){events.get(type)?.delete(cb);},
+    getZoom:()=>15,
+    getBounds:()=>({getWest:()=>8,getSouth:()=>47,getEast:()=>9,getNorth:()=>48}),
+    getSource:id=>sources.get(id),addSource:(id,data)=>sources.set(id,data),removeSource:id=>sources.delete(id),
+    getLayer:id=>layers.get(id), getLayersOrder:()=>[...layers.keys()],
+    addLayer:layer=>{layers.set(layer.id,layer);syncOutput();emit('styledata');},
+    removeLayer:id=>{layers.delete(id);syncOutput();emit('styledata');},
+    getLayoutProperty:(id,key)=>layers.get(id)?.layout?.[key],
+    getPaintProperty:(id,key)=>layers.get(id)?.paint?.[key],
+    setLayoutProperty(id,key,value){(layers.get(id).layout??={})[key]=value;syncOutput();},
+    setPaintProperty(id,key,value){(layers.get(id).paint??={})[key]=value;syncOutput();},
+    moveLayer(id,before){
+      const layer=layers.get(id);layers.delete(id);
+      const entries=[...layers.entries()];
+      const index=before?entries.findIndex(([id])=>id===before):entries.length;
+      if(index<0) throw new Error('Invalid anchor: '+before);
+      entries.splice(index,0,[id,layer]);layers.clear();
+      for(const [id,value] of entries) layers.set(id,value);
+      moves++;syncOutput();emit('styledata');
+    }
+  };
+  const replaceStyle=transform=>{
+    foreground=undefined;
+    const next={sources:{},layers:[{id:'grundkarte-'+(++revision),type:'background'}]};
+    const style= transform ? window.vectormapModules.ogcState.transformBasemapStyle(el.id,next):next;
+    sources.clear();layers.clear();
+    Object.entries(style.sources).forEach(([id,data])=>sources.set(id,data));
+    style.layers.forEach(layer=>layers.set(layer.id,layer));
+    syncOutput();
+    emit('style.load');
+  };
+  document.querySelector('#switch').onclick=()=>replaceStyle(true);
+  document.querySelector('#fallback').onclick=()=>replaceStyle(false);
+  document.querySelector('#late').onclick=()=>map.addLayer({id:'späte-grundkarte',type:'background'});
+  document.querySelector('#labels').onclick=()=>{
+    foreground='prisma-foreground';
+    map.addLayer({id:foreground,type:'symbol'});
+  };
+  function addModel(id){
+    map.addLayer({id,type:'custom'});
+    if(foreground)map.moveLayer(id,foreground);
+  }
+  document.querySelector('#buildings').onclick=()=>addModel('vm-3d-buildings');
+  document.querySelector('#trees').onclick=()=>addModel('vm-3d-vegetation');
+  window.vectormapOgcControlConfig={mapContainerIds:['normalMap'], defaultUseBbox:false};
+  window.vectormapModules={maps:[map],threeDState:{getForegroundLayer:()=>foreground},baseMap:{registerControl({create,applyTo}){
+    if(applyTo(map)) el.append(create().onAdd(map));
+  }}};
+  const entries=[['baum','Baumkataster'],['standort','Baumstandort'],['kronen','Baumkronen'],
+    ['Test_'.repeat(30),'SehrlangerTestlayer'.repeat(6)]];
+  window.fetch=async(url)=>{
+    const u=new URL(url);
+    if (u.hostname==='fixture.test') {
+      return new Response('<WMS_Capabilities version="1.1.1"><Capability><Layer><Name>dienst</Name><Title>Testdienst</Title>'+
+        entries.map(([id,title])=>'<Layer><Name>'+id+'</Name><Title>'+title+'</Title></Layer>').join('')+
+        '</Layer></Capability></WMS_Capabilities>');
+    }
+    return new Response(JSON.stringify({hits:{hits:[]}}),{headers:{'content-type':'application/json'}});
+  };
+  const script=document.createElement('script');script.src='./ogc-control.js';document.head.appendChild(script);
+}
+</script>
+</html>

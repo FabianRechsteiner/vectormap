@@ -630,62 +630,87 @@
         isOverlayOnMap(overlay, map)
     );
 
+  const overlaySource = (overlay) => ({
+    type: "raster",
+    tiles: [overlay.serviceType === "WMTS" ? buildWmtsTileUrl(overlay) : buildWmsTileUrl(overlay)],
+    tileSize: 256,
+    ...(typeof overlay.attribution === "string" && overlay.attribution ? { attribution: overlay.attribution } : {})
+  });
+  const overlayLayer = (overlay) => ({
+    id: overlayLayerId(overlay),
+    type: "raster",
+    source: overlaySourceId(overlay),
+    layout: { visibility: overlay.visible === false ? "none" : "visible" },
+    paint: { "raster-opacity": normalizeOpacity(overlay.opacity) }
+  });
+  const overlaysFor = (containerId) => ogcState.overlays.filter((overlay) =>
+    getOverlayTargets(overlay).includes(containerId)
+  );
+  // MapLibre calls this before replacing a style, including picker previews and reverts.
+  ogcState.transformBasemapStyle = (containerId, style) => {
+    if (!style?.layers) return style;
+    const overlays = overlaysFor(containerId).reverse();
+    if (!overlays.length) return style;
+    const sources = { ...style.sources };
+    const managedIds = new Set(overlays.map(overlayLayerId));
+    const retained = [];
+    for (const overlay of overlays) {
+      try {
+        sources[overlaySourceId(overlay)] = overlaySource(overlay);
+        retained.push(overlayLayer(overlay));
+      } catch (error) {
+        // A malformed overlay in a shared URL must not block the basemap.
+        console.warn("OGC overlay konnte nicht übernommen werden.", error);
+      }
+    }
+    return {
+      ...style, sources,
+      layers: [...style.layers.filter((layer) => !managedIds.has(layer.id)), ...retained]
+    };
+  };
   const ensureOverlayOnMap = (map, overlay) => {
     const sid = overlaySourceId(overlay);
     const lid = overlayLayerId(overlay);
-    if (!map.getSource(sid)) {
-      map.addSource(sid, {
-        type: "raster",
-        tiles: [overlay.serviceType === "WMTS" ? buildWmtsTileUrl(overlay) : buildWmsTileUrl(overlay)],
-        tileSize: 256,
-        ...(overlay.attribution ? { attribution: overlay.attribution } : {})
-      });
-    }
+    if (!map.getSource(sid)) map.addSource(sid, overlaySource(overlay));
     if (!map.getLayer(lid)) {
-      map.addLayer({
-        id: lid,
-        type: "raster",
-        source: sid,
-        paint: { "raster-opacity": normalizeOpacity(overlay.opacity) }
-      });
+      map.addLayer(overlayLayer(overlay));
+      return;
     }
-    map.setLayoutProperty(lid, "visibility", overlay.visible ? "visible" : "none");
-    map.setPaintProperty(lid, "raster-opacity", normalizeOpacity(overlay.opacity));
+    const visibility = overlay.visible === false ? "none" : "visible";
+    const opacity = normalizeOpacity(overlay.opacity);
+    if (map.getLayoutProperty?.(lid, "visibility") !== visibility) map.setLayoutProperty(lid, "visibility", visibility);
+    if (map.getPaintProperty?.(lid, "raster-opacity") !== opacity) map.setPaintProperty(lid, "raster-opacity", opacity);
   };
   const removeOverlayFromMap = (map, overlay) => {
     const sid = overlaySourceId(overlay);
     const lid = overlayLayerId(overlay);
-    if (map.getLayer(lid)) {
-      map.removeLayer(lid);
-    }
-    if (map.getSource(sid)) {
-      map.removeSource(sid);
-    }
+    if (map.getLayer(lid)) map.removeLayer(lid);
+    if (map.getSource(sid)) map.removeSource(sid);
   };
   const applyOrder = (map) => {
-    for (let i = ogcState.overlays.length - 1; i >= 0; i -= 1) {
-      const lid = overlayLayerId(ogcState.overlays[i]);
-      if (map.getLayer(lid)) {
-        map.moveLayer(lid);
+    const wanted = overlaysFor(mapId(map)).map(overlayLayerId).reverse().filter((id) => map.getLayer(id));
+    if (!wanted.length) return;
+    const order = map.getLayersOrder?.() || map.getStyle?.()?.layers?.map((layer) => layer.id) || [];
+    const foreground = moduleState.threeDState?.getForegroundLayer?.(map);
+    // Raster overlays belong above the basemap, but below the 3D render
+    // pass and Prisma's raised labels. Do not split the foreground block.
+    const before = order.find((id) => id === foreground || /^vm-3d-(buildings|vegetation)$/.test(id));
+    const end = before ? order.indexOf(before) : order.length;
+    if (wanted.every((id, i) => id === order[end - wanted.length + i])) return;
+    wanted.forEach((id) => map.moveLayer(id, before));
+  };
+  const applyToMap = (map) => {
+    ogcState.overlays.forEach((overlay) => {
+      try {
+        if (isOverlayOnMap(overlay, map)) ensureOverlayOnMap(map, overlay);
+        else removeOverlayFromMap(map, overlay);
+      } catch (error) {
+        console.warn("OGC overlay konnte nicht angewendet werden.", error);
       }
-    }
-  };
-  const applyAll = () => {
-    getTargetMaps().forEach((map) => {
-      ogcState.overlays.forEach((overlay) => {
-        try {
-          if (isOverlayOnMap(overlay, map)) {
-            ensureOverlayOnMap(map, overlay);
-          } else {
-            removeOverlayFromMap(map, overlay);
-          }
-        } catch (error) {
-          console.warn("OGC overlay konnte nicht angewendet werden.", error);
-        }
-      });
-      applyOrder(map);
     });
+    applyOrder(map);
   };
+  const applyAll = () => getTargetMaps().forEach(applyToMap);
 
   const closeFeaturePopup = () => {
     const popup = ogcInteractionState.popup;
@@ -1256,7 +1281,6 @@
       .vectormap-ogc-panel { position: fixed; inset: 0; display: none; z-index: 20; pointer-events: none; box-sizing: border-box; }
       .vectormap-ogc-panel.is-open { display: block; }
       .vectormap-ogc-shell { display: grid; grid-template-columns: minmax(360px, 420px) minmax(0, 1fr); height: 100%; transition: grid-template-columns .22s ease; }
-      .vectormap-ogc-panel.has-results .vectormap-ogc-shell { grid-template-columns: minmax(520px, 48vw) minmax(0, 1fr); }
       .vectormap-ogc-catalog { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; pointer-events: auto; border-right: 1px solid rgba(0,0,0,.12); background: rgba(250,253,252,.98); box-shadow: 16px 0 32px rgba(0,0,0,.16); }
       .vectormap-ogc-body { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 20px; box-sizing: border-box; }
       .vectormap-ogc-search-top { flex: 0 0 auto; }
@@ -1285,6 +1309,7 @@
       .vectormap-ogc-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
       .vectormap-ogc-actions .vectormap-ogc-btn { height: 38px; padding: 0 12px; font: 600 13px/1.2 "Segoe UI", Arial, sans-serif; white-space: nowrap; width: fit-content; min-width: max-content; flex: 0 0 auto; }
       .vectormap-ogc-actions .vectormap-ogc-input { flex: 1 1 210px; min-width: 180px; }
+      .vectormap-ogc-result-icon { display: none; }
       .vectormap-ogc-tag { display: inline-block; margin-top: 6px; padding: 2px 7px; border-radius: 999px; background: #ecf7f3; color: #24584b; font: 600 10px/1.2 "Segoe UI", Arial, sans-serif; }
       .vectormap-ogc-services { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
       .vectormap-ogc-service-badge { border-radius: 999px; padding: 2px 8px; font: 600 10px/1.2 "Segoe UI", Arial, sans-serif; border: 1px solid #b7d8cf; background: #f0faf6; color: #1f5b4d; }
@@ -1326,7 +1351,8 @@
       .vectormap-ogc-popup-grid { display: grid; grid-template-columns: minmax(92px, max-content) minmax(0, 1fr); gap: 6px 12px; align-items: start; margin: 0; max-width: 100%; }
       .vectormap-ogc-popup-key { margin: 0; font: 600 12px/1.35 "Segoe UI", Arial, sans-serif; color: #24584b; overflow-wrap: anywhere; }
       .vectormap-ogc-popup-value { margin: 0; font: 12px/1.4 "Segoe UI", Arial, sans-serif; color: #173e35; overflow-wrap: anywhere; min-width: 0; }
-      @media (min-width: 901px) {
+      @media (width > 900px) {
+        .vectormap-ogc-panel.has-results .vectormap-ogc-shell { grid-template-columns: minmax(520px, 48vw) minmax(0, 1fr); }
         .vectormap-ogc-body { gap: 9px; padding: 16px; }
         .vectormap-ogc-close { flex-basis: 36px; width: 36px; height: 36px; border-radius: 8px; font-size: 19px; }
         .vectormap-ogc-input, .vectormap-ogc-btn { min-height: 36px; border-radius: 8px; }
@@ -1350,15 +1376,35 @@
         .vectormap-ogc-layer-row input[type='range'] { min-height: 30px; }
       }
       @media (max-width: 900px) {
-        .vectormap-ogc-shell { grid-template-columns: 1fr; grid-template-rows: 1fr; }
-        .vectormap-ogc-catalog { grid-column: 1; grid-row: 1; border: 0; border-radius: 0; box-shadow: none; }
-        .vectormap-ogc-body { padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
-        .vectormap-ogc-row { grid-template-columns: 1fr; }
-        .vectormap-ogc-search-top { position: sticky; top: 0; background: inherit; z-index: 1; }
-        .vectormap-ogc-service-results { min-height: 0; }
-        .vectormap-ogc-records, .vectormap-ogc-layers { grid-template-columns: 1fr; }
-        .vectormap-ogc-mobile-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
-        .vectormap-ogc-mobile-tabs button { min-height: 42px; border: 1px solid #b8d4cb; border-radius: 9px; background: #fff; color: #24584b; font: 700 12px/1.2 "Segoe UI", Arial, sans-serif; }
+        .vectormap-ogc-panel { inset: auto; top: var(--vm-ogc-top, 0px); left: var(--vm-ogc-left, 0px);
+          width: var(--vm-ogc-width, 100%); height: var(--vm-ogc-height, 100%); }
+        .vectormap-ogc-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); transition: none; }
+        .vectormap-ogc-catalog { min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+        .vectormap-ogc-body { min-width: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 12px;
+          gap: 8px; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+            max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+        .vectormap-ogc-row { grid-template-columns: minmax(0, 1fr) auto; }
+        .vectormap-ogc-search-top { min-width: 0; }
+        .vectormap-ogc-input { width: 100%; font-size: 16px; }
+        .vectormap-ogc-service-results, .vectormap-ogc-active { min-height: 0; min-width: 0; overflow: visible; padding-right: 0; }
+        .vectormap-ogc-records, .vectormap-ogc-layers, .vectormap-ogc-result-list { grid-template-columns: minmax(0, 1fr); }
+        .vectormap-ogc-catalog :is(.vectormap-ogc-title, .vectormap-ogc-meta, .vectormap-ogc-record-description,
+          .vectormap-ogc-record-catalog, .vectormap-ogc-active, .vectormap-ogc-status) { overflow-wrap: anywhere; }
+        .vectormap-ogc-actions .vectormap-ogc-btn { min-width: 0; max-width: 100%; white-space: normal; height: auto; }
+        .vectormap-ogc-layer-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+        .vectormap-ogc-layer-filter .vectormap-ogc-input { min-width: 0; }
+        .vectormap-ogc-result-list { gap: 5px; }
+        .vectormap-ogc-result-layer { display: grid; grid-template-columns: minmax(0, 1fr) 44px;
+          align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border-radius: 8px; }
+        .vectormap-ogc-result-layer .vectormap-ogc-title { font-size: 14px; }
+        .vectormap-ogc-result-layer .vectormap-ogc-meta { margin-top: 2px; }
+        .vectormap-ogc-result-layer .vectormap-ogc-actions { margin: 0; }
+        .vectormap-ogc-result-layer .vectormap-ogc-result-add { width: 44px; height: 44px; padding: 0; }
+        .vectormap-ogc-result-text { display: none; }
+        .vectormap-ogc-result-icon { display: inline; font-size: 22px; }
+        .vectormap-ogc-result-add[data-added="true"] { background: #e7f7f1; color: #1b584c; }
+        .vectormap-ogc-mobile-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+        .vectormap-ogc-mobile-tabs button { min-width: 0; min-height: 44px; border: 1px solid #b8d4cb; border-radius: 9px; background: #fff; color: #24584b; font: 700 12px/1.2 "Segoe UI", Arial, sans-serif; }
         .vectormap-ogc-mobile-tabs button[aria-selected="true"] { border-color: #1f8f78; background: #e7f7f1; color: #0f4e4b; }
         .vectormap-ogc-mobile-intro { display: none; flex: 1 1 auto; padding: 20px 2px; color: #315c52; font: 14px/1.5 "Segoe UI", Arial, sans-serif; }
         .vectormap-ogc-mobile-intro strong { display: block; margin-bottom: 8px; color: #103a31; font-size: 18px; }
@@ -1409,10 +1455,14 @@
     let isPanelOpen = false;
     let maybeAutoRefresh = () => {};
     let renderActiveLayers = () => {};
+    let refreshResultActions = () => {};
+    let onOverlayChange = () => {};
+    let onOutsideClick = () => {};
     let clearHoverGeometry = () => {};
     let closePanel = () => {};
     let panel = null;
     let positionPanel = () => {};
+    let detachStyle = () => {};
     return ({
     onAdd(map) {
       const root = document.createElement("div");
@@ -1469,7 +1519,11 @@
         </div>
       `;
 
+      const panelBody = panel.querySelector(".vectormap-ogc-body");
       const inputEl = panel.querySelector(".vectormap-ogc-input");
+      inputEl.setAttribute("aria-label", settings.panelTitle);
+      const viewport = window.visualViewport;
+      const mobile = window.matchMedia("(max-width: 900px)");
       const searchBtn = panel.querySelector(".vectormap-ogc-search");
       const statusEl = panel.querySelector(".vectormap-ogc-status");
       const bboxEl = panel.querySelector(".vectormap-ogc-use-bbox");
@@ -1788,7 +1842,8 @@
         });
       };
       renderActiveLayers();
-      window.addEventListener("vectormap:ogc-overlays-change", renderActiveLayers);
+      onOverlayChange = () => { renderActiveLayers(); refreshResultActions(); };
+      window.addEventListener("vectormap:ogc-overlays-change", onOverlayChange);
       let activeRecordMetadata = {};
       const addOverlay = (layer, capabilitiesUrl, metadataUrl, metadata = activeRecordMetadata) => {
         ogcState.addOverlay(overlayFromLayer(layer, capabilitiesUrl, metadataUrl, map, metadata || {}));
@@ -1829,7 +1884,7 @@
         updateSummary(totalLayers);
         layersEl.appendChild(summary);
         const actions = document.createElement("div");
-        actions.className = "vectormap-ogc-actions";
+        actions.className = "vectormap-ogc-actions vectormap-ogc-layer-filter";
         const layerFilterInput = document.createElement("input");
         layerFilterInput.type = "search";
         layerFilterInput.className = "vectormap-ogc-input";
@@ -1864,7 +1919,7 @@
         actions.append(layerFilterInput, addServiceLayer);
         layersEl.appendChild(actions);
         const listRoot = document.createElement("div");
-        listRoot.className = "vectormap-ogc-list";
+        listRoot.className = "vectormap-ogc-list vectormap-ogc-result-list";
         layersEl.appendChild(listRoot);
         const emptyState = document.createElement("div");
         emptyState.className = "vectormap-ogc-meta";
@@ -1877,13 +1932,25 @@
             !needle || haystack.includes(needle)
           );
           updateSummary(visibleLayers.length);
+          const actionsForRows = [];
+          refreshResultActions = () => {
+            const ids = new Set(ogcState.getOverlays().filter(item => isOverlayOnMap(item, map)).map(item => item.id));
+            for (const { button, icon, id, name } of actionsForRows) {
+              const added = ids.has(id);
+              button.dataset.added = String(added);
+              button.setAttribute("aria-label", added ? `Layer bereits hinzugefügt: ${name}` : `Layer hinzufügen: ${name}`);
+              icon.textContent = added ? "✓" : "+";
+            }
+          };
           if (!visibleLayers.length) {
             listRoot.appendChild(emptyState);
             return;
           }
           visibleLayers.forEach(({ layer }) => {
             const item = document.createElement("div");
-            item.className = "vectormap-ogc-item";
+            item.className = "vectormap-ogc-item vectormap-ogc-result-layer";
+            const name = layer.title || layer.layerId;
+            const copy = document.createElement("div");
             const title = document.createElement("div");
             title.className = "vectormap-ogc-title";
             title.textContent = layer.title || layer.layerId;
@@ -1894,16 +1961,30 @@
             actionsRow.className = "vectormap-ogc-actions";
             const one = document.createElement("button");
             one.type = "button";
-            one.className = "vectormap-ogc-btn";
-            one.textContent = safeText(settings.addLayerButtonLabel);
+            one.className = "vectormap-ogc-btn vectormap-ogc-result-add";
+            const label = document.createElement("span");
+            label.className = "vectormap-ogc-result-text";
+            label.textContent = safeText(settings.addLayerButtonLabel);
+            const icon = document.createElement("span");
+            icon.className = "vectormap-ogc-result-icon";
+            icon.setAttribute("aria-hidden", "true");
+            one.append(label, icon);
+            const id = overlayFromLayer(layer, capabilitiesUrl, metadataUrl, map).id;
+            actionsForRows.push({ button: one, icon, id, name });
             one.addEventListener("click", () => {
+              if (mobile.matches && one.dataset.added === "true") {
+                setStatus(`Bereits hinzugefügt: ${name}`);
+                return;
+              }
               addOverlay(layer, capabilitiesUrl, metadataUrl);
-              setStatus(`Hinzugefügt: ${layer.title || layer.layerId}`);
+              setStatus(`Hinzugefügt: ${name}`);
             });
             actionsRow.appendChild(one);
-            item.append(title, meta, actionsRow);
+            copy.append(title, meta);
+            item.append(copy, actionsRow);
             listRoot.appendChild(item);
           });
+          refreshResultActions();
         };
         layerFilterInput.addEventListener("input", renderVisibleLayers);
         renderVisibleLayers();
@@ -2122,10 +2203,18 @@
         if (!isPanelOpen) {
           return;
         }
-        panel.style.top = "";
-        panel.style.right = "";
-        panel.style.bottom = "";
-        panel.style.left = "";
+        if (!viewport || !mobile.matches) return;
+        panel.style.setProperty("--vm-ogc-top", `${viewport.offsetTop}px`);
+        panel.style.setProperty("--vm-ogc-left", `${viewport.offsetLeft}px`);
+        panel.style.setProperty("--vm-ogc-width", `${viewport.width}px`);
+        panel.style.setProperty("--vm-ogc-height", `${viewport.height}px`);
+        const field = document.activeElement;
+        if (field?.matches("input:not([type=checkbox])") && panel.contains(field)) {
+          const { top, bottom } = field.getBoundingClientRect();
+          const limits = panelBody.getBoundingClientRect();
+          if (bottom > limits.bottom - 9) panelBody.scrollTop += bottom - limits.bottom + 9;
+          else if (top < limits.top + 9) panelBody.scrollTop -= limits.top + 9 - top;
+        }
       };
       closePanel = ({ restoreFocus = true, clearHover = true } = {}) => {
         root.classList.remove("is-open");
@@ -2145,7 +2234,8 @@
         toggle.setAttribute("aria-expanded", "true");
         isPanelOpen = true;
         positionPanel();
-        inputEl.focus();
+        inputEl.focus({ preventScroll: true });
+        positionPanel();
       };
       toggle.setAttribute("aria-expanded", "false");
       const panelId = `vectormap-ogc-panel-${mapId(map) || "map"}`;
@@ -2185,11 +2275,12 @@
           first.focus();
         }
       });
-      document.addEventListener("click", (event) => {
+      onOutsideClick = (event) => {
         if (isPanelOpen && !root.contains(event.target) && !panel.contains(event.target)) {
           closePanel({ restoreFocus: false });
         }
-      });
+      };
+      document.addEventListener("click", onOutsideClick);
       bboxEl?.addEventListener("change", () => {
         if (lastQuery) {
           scheduleSearch({ trigger: "auto" });
@@ -2208,9 +2299,33 @@
         event.preventDefault();
         void runPrimaryAction();
       });
+      let orderFrame = null;
+      const restoreStyleOverlays = () => applyToMap(map);
+      const alignOverlayOrder = () => {
+        if (orderFrame !== null || !overlaysFor(mapId(map)).length) return;
+        // A 3D/label module can add layers after style.load. Reconcile once and
+        // do not move anything when the existing order already matches.
+        orderFrame = window.requestAnimationFrame(() => {
+          orderFrame = null;
+          applyOrder(map);
+        });
+      };
+      map.on("style.load", restoreStyleOverlays);
+      map.on("styledata", alignOverlayOrder);
+      detachStyle = () => {
+        if (orderFrame !== null) window.cancelAnimationFrame(orderFrame);
+        map.off("style.load", restoreStyleOverlays);
+        map.off("styledata", alignOverlayOrder);
+      };
       map.on("moveend", maybeAutoRefresh);
       map.on("zoomend", maybeAutoRefresh);
       window.addEventListener("resize", positionPanel);
+      viewport?.addEventListener("resize", positionPanel);
+      viewport?.addEventListener("scroll", positionPanel);
+      this.detachViewport = () => {
+        viewport?.removeEventListener("resize", positionPanel);
+        viewport?.removeEventListener("scroll", positionPanel);
+      };
 
       root.append(toggle);
       return root;
@@ -2222,7 +2337,10 @@
       if (activeSearchController) {
         activeSearchController.abort();
       }
-      window.removeEventListener("vectormap:ogc-overlays-change", renderActiveLayers);
+      window.removeEventListener("vectormap:ogc-overlays-change", onOverlayChange);
+      document.removeEventListener("click", onOutsideClick);
+      this.detachViewport?.();
+      detachStyle();
       clearHoverGeometry({ force: true });
       map?.off?.("moveend", maybeAutoRefresh);
       map?.off?.("zoomend", maybeAutoRefresh);

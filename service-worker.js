@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vectormap-v53";
+const CACHE_VERSION = "vectormap-v56";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 80;
@@ -59,6 +59,7 @@ const PRECACHE_URLS = [
   "./assets/js/pwa-register.js",
   "./assets/js/map-page-pwa.js",
   "./assets/js/modules/base-map.js",
+  "./assets/js/modules/base-map.js?v=ogc-style-order",
   "./assets/js/modules/url-state.js",
   "./assets/js/modules/url-state.js?v=prisma-3d-default",
   "./assets/js/modules/fullscreen-control.js",
@@ -72,9 +73,10 @@ const PRECACHE_URLS = [
   "./assets/js/modules/compare-map.js",
   "./assets/js/modules/compare-map.js?v=prisma-3d-default",
   "./assets/js/modules/ogc-control.js",
+  "./assets/js/modules/ogc-control.js?v=ogc-3d-order",
   "./assets/js/modules/share-control.js",
   "./assets/js/modules/three-d-control.js",
-  "./assets/js/modules/three-d-control.js?v=prisma-3d-default",
+  "./assets/js/modules/three-d-control.js?v=ogc-3d-order",
   "./assets/js/modules/three-d-control.js?v=home-prisma",
   "./assets/js/modules/basemap-3d.mjs",
   "./assets/js/modules/prisma-3d-labels.mjs",

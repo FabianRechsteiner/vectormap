@@ -321,6 +321,9 @@
     const map = new maplibregl.Map({
       container: containerEl,
       style,
+      ...(moduleState.ogcState?.transformBasemapStyle ? {
+        transformStyle: (_previous, next) => moduleState.ogcState.transformBasemapStyle(containerEl.id, next)
+      } : {}),
       center: options.center || resolved.center,
       zoom: options.zoom ?? resolved.zoom,
       bearing: options.bearing ?? resolved.bearing,
