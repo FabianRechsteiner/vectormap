@@ -34,45 +34,37 @@ body { background: #e7f2ee; }
 
 .vm-building-info {
   position:absolute; z-index:1; left:8px; top:8px;
-  width:min(21rem,calc(100% - 5rem)); box-sizing:border-box;
-  padding:.5rem .8rem .6rem; color:#17332f; background:#fafffd;
-  border:1px solid #7ca89e; border-radius:1.45rem;
-  box-shadow:0 5px 0 #275e5340,0 10px 24px #102c2730;
-  font:.85rem/1.32 system-ui,sans-serif;
+  width:min(16rem,calc(100% - 4.5rem)); box-sizing:border-box;
+  padding:.25rem .58rem .35rem; color:#173b35; background:#fafffd;
+  border:1px solid #8fb7ab; border-radius:.72rem;
+  box-shadow:0 4px 14px #102c2730; font:.82rem/1.28 system-ui,sans-serif;
 }
 .vm-building-info:not(.vm-building-placed) {visibility:hidden;}
-.vm-building-info[hidden], .vm-building-tether[hidden] {display:none;}
-.vm-building-info header {display:flex; align-items:center; justify-content:space-between; gap:.25rem; border-bottom:1px solid #dce9e3;}
-.vm-building-info :is(strong,dt,dd,p,a) {min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.vm-building-info header strong {font-size:.92rem;}
-.vm-building-info button {flex:none; width:2rem; height:2rem; border:0; border-radius:50%; background:#e7f2ee; color:#17332f; font-size:1.2rem; cursor:pointer;}
-.vm-building-info.vm-building-touch button {width:44px; height:44px; margin-right:-.35rem; background:transparent;}
+.vm-building-info[hidden] {display:none;}
+.vm-building-info header {display:flex; align-items:center; justify-content:space-between; gap:.25rem; border-bottom:1px solid #e0ede7;}
+.vm-building-info :is(strong,dt,dd,p,a,.vm-building-stats span) {min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.vm-building-info header strong {font-size:.9rem;}
+.vm-building-info button {flex:none; width:1.8rem; height:1.8rem; border:0; border-radius:50%; background:transparent; color:#17332f; font-size:1.2rem; cursor:pointer;}
+.vm-building-info.vm-building-touch button {width:44px; height:44px; margin-right:-.36rem;}
 .vm-building-info button:hover,.vm-building-info button:focus-visible {background:#d6ece5;}
-.vm-building-info dl {display:grid; grid-template-columns:minmax(0, .86fr) minmax(0,1.14fr); column-gap:.35rem; row-gap:.06rem; margin:.38rem 0 .18rem;}
+.vm-building-info dl {display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:.06rem .3rem; margin:.28rem 0;}
 .vm-building-info dt {color:#3d655d;}
-.vm-building-info dd {margin:0; text-align:right; font-weight:600; font-variant-numeric:tabular-nums;}
-.vm-building-info p {margin:.25rem 0 0; font-size:.78rem;}
-.vm-building-details {display:block; color:#17695c; font-size:.8rem; font-weight:650; padding:.3rem 0;}
-.vm-building-tether {
-  position:absolute; z-index:1; pointer-events:none; width:2px; margin-left:-1px;
-  background:#166b5d; box-shadow:0 0 0 1px #fafffd;
-}
-.vm-building-tether::before {
-  content:''; position:absolute; top:-1px; left:-4px; width:10px; height:7px;
-  background:#166b5d; clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);
-}
-.vm-building-tether::after {
-  content:''; position:absolute; bottom:-4px; left:-3px; width:8px; height:8px;
-  box-sizing:border-box; border:1.5px solid #fff; border-radius:50%; background:#166b5d;
-}
+.vm-building-info dd {margin:0; text-align:right; font-weight:650; font-variant-numeric:tabular-nums;}
+.vm-building-stats {display:flex; border-radius:.4rem; background:#e5f4ee; padding:.25rem .2rem; margin:.18rem 0;}
+.vm-building-stats span {flex:1; text-align:center; line-height:1.1;}
+.vm-building-stats span + span {border-left:1px solid #c9e2d8;}
+.vm-building-stats b,.vm-building-stats small {display:block; overflow:hidden; text-overflow:ellipsis;}
+.vm-building-stats small {font-size:.7rem; color:#3d655d; margin-top:.1rem;}
+.vm-building-info p {margin:.2rem 0 0; font-size:.77rem;}
+.vm-building-details {display:block; color:#17695c; font-size:.78rem; font-weight:650; padding:.2rem 0 0;}
+.vm-building-roof-pin {position:absolute; inset:0; z-index:1; width:100%; height:100%; pointer-events:none; visibility:hidden;}
+.vm-building-roof-pin.vm-building-pin-visible {visibility:visible;}
+.vm-building-roof-pin path {fill:none; stroke-linecap:round; stroke-linejoin:round;}
+.vm-building-roof-pin path:first-child {stroke:#fbfffd; stroke-width:4;}
+.vm-building-roof-pin path:nth-child(2) {stroke:#197765; stroke-width:2;}
+.vm-building-roof-pin circle {fill:#197765; stroke:#fbfffd; stroke-width:1.5;}
 .maplibregl-canvas.vm-can-select-building {cursor:url("../images/cursor_vectormap.png") 16 31, pointer;}
 .maplibregl-canvas {-webkit-touch-callout:none;}
-@media (max-height:430px) {
-  .vm-building-info {font-size:.77rem; padding:.25rem .65rem .35rem;}
-  .vm-building-info dl {row-gap:0; margin:.2rem 0;}
-  .vm-building-info.vm-building-touch button {height:34px;}
-}
-/* Keep everything reachable only when the viewport is unusually short. */
 @media (max-height:360px) {
   .vm-building-info > div {max-height:calc(100dvh - 106px); overflow:auto;}
 }

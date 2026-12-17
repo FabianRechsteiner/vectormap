@@ -36,6 +36,26 @@ const uuid = value => {
 const gmlId = value => typeof value === 'string' && /^[\w.:-]{1,120}$/.test(value) ? 'gml:' + value : null;
 const featureId = data => uuid(data.UUID) ?? gmlId(data['gml:id']);
 
+// Generate candidates beside real control edges, not from fixed mobile rail widths.
+function findBuildingCardPosition(point,w,h,width,height,blocks) {
+  const margin = 8, gap = 9;
+  if (!w || !h || width < w+2*margin || height < h+2*margin) return;
+  const clamp = (v,max) => Math.max(margin,Math.min(v,max-margin));
+  const x0 = point.x-w/2, y0 = point.y-h-25;
+  const xs = new Set([x0, margin, width-w-margin, point.x-w-gap, point.x+gap]
+    .concat(blocks.flatMap(b=>[b.left-w-gap,b.right+gap])).map(x=>clamp(x,width-w)));
+  const ys = new Set([y0, margin, height-h-margin, point.y+22]
+    .concat(blocks.flatMap(b=>[b.top-h-gap,b.bottom+gap])).map(y=>clamp(y,height-h)));
+  let best, cost = Infinity;
+  for (const y of ys) for (const x of xs) {
+    if (blocks.some(b=> x < b.right+gap && x+w > b.left-gap && y < b.bottom+gap && y+h > b.top-gap)) continue;
+    if (point.x > x-gap && point.x < x+w+gap && point.y > y-gap && point.y < y+h+gap) continue;
+    const score = Math.hypot((x-x0)*.72,y-y0) + (y+h > point.y ? 90 : 0);
+    if (score < cost) { cost = score; best = {x,y}; }
+  }
+  return best;
+}
+
 export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   const panel = control('section', '', 'vm-building-info');
   panel.hidden = true;
@@ -48,11 +68,34 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   header.append(title, closeButton);
   const body = control('div');
   panel.append(header, body);
-  const tether = control('div', '', 'vm-building-tether');
-  tether.hidden = true;
+  const makePinPart = tag => document.createElementNS('http://www.w3.org/2000/svg',tag);
+  const tether = makePinPart('svg');
+  tether.setAttribute('class','vm-building-roof-pin');
   tether.setAttribute('aria-hidden','true');
+  const pinHalo = makePinPart('path'), pinLine = makePinPart('path'), pinDot = makePinPart('circle');
+  pinDot.setAttribute('r','4');
+  tether.append(pinHalo,pinLine,pinDot);
   map.getContainer().append(tether,panel);
   const container = map.getContainer(), canvas = map.getCanvas();
+  const controlRoot = container.closest('#compare-root') ?? container;
+  const controlSelector = [
+    '.maplibregl-ctrl', '.maplibregl-popup', '.vm-city-credit', '.vm-3d-settings',
+    '.vectormap-search-panel.is-open', '.vtb-basemap-control[data-open="true"] .vtb-panel:not([hidden])',
+    '.maplibregl-compare .compare-swiper-vertical', '.maplibregl-compare .compare-swiper-horizontal'
+  ].join(',');
+  const portalSelector = '.vectormap-ogc-panel.is-open .vectormap-ogc-catalog,.vectormap-ogc-layer-details.is-open';
+  const menuSelector = '.vtb-basemap-control,.vectormap-search-panel,.vectormap-ogc-panel,.vectormap-ogc-layer-details';
+  function protectedAreas(rect) {
+    const areas = [];
+    for (const el of [...controlRoot.querySelectorAll(controlSelector), ...document.querySelectorAll(portalSelector)]) {
+      if (!el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') continue;
+      const b = el.getBoundingClientRect();
+      if (b.width <= 0 || b.height <= 0 || b.left >= rect.right || b.right <= rect.left ||
+          b.top >= rect.bottom || b.bottom <= rect.top) continue;
+      areas.push({left:b.left-rect.left, top:b.top-rect.top, right:b.right-rect.left, bottom:b.bottom-rect.top});
+    }
+    return areas;
+  }
   const pointer = new Vector2(), ray = new Raycaster(), cache = new Map();
   const meshIndex = new WeakMap(), hits = [];
   // Rank visible intersections ourselves: the renderer also tracks active but hidden tiles.
@@ -111,7 +154,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const point = buildingScreenBounds();
     if (!point) {
       lastPosition = undefined;
-      tether.hidden = true;
+      tether.classList.remove('vm-building-pin-visible');
       panel.classList.remove('vm-building-placed');
       return;
     }
@@ -123,27 +166,43 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   function placePanel(point = buildingScreenBounds()) {
     if (panel.hidden || !anchor || !point) {
       panel.classList.remove('vm-building-placed');
-      tether.hidden = true;
+      tether.classList.remove('vm-building-pin-visible');
       lastPosition = undefined;
       return;
     }
     lastPosition = point;
     const rect = container.getBoundingClientRect();
     const w = panel.offsetWidth, h = panel.offsetHeight;
-    const margin = rect.width < 430 ? 8 : 14;
-    const x = Math.max(margin, Math.min(point.x-w/2,rect.width-w-margin));
-    // Keep the balloon reachable near the horizon without fighting manual navigation.
-    const y = Math.max(10, Math.min(point.y-h-40,rect.height-h-10));
+    const spot = findBuildingCardPosition(point,w,h,rect.width,rect.height,protectedAreas(rect));
+    if (!spot) {
+      panel.classList.remove('vm-building-placed');
+      tether.classList.remove('vm-building-pin-visible');
+      return;
+    }
+    const {x,y} = spot;
     panel.style.left = x+'px';
     panel.style.top = y+'px';
     panel.classList.add('vm-building-placed');
-    const length = point.y-y-h;
-    tether.hidden = length < 5 || point.x < x+8 || point.x > x+w-8;
-    if (!tether.hidden) {
-      tether.style.left = point.x+'px';
-      tether.style.top = (y+h-1)+'px';
-      tether.style.height = (length+1)+'px';
+    const horizontallyOutside = point.x < x || point.x > x+w;
+    const verticallyAligned = point.y >= y+8 && point.y <= y+h-8;
+    let path;
+    if (horizontallyOutside && verticallyAligned) {
+      const right = point.x > x+w;
+      const endX = right ? x+w : x;
+      const outX = endX+(right ? 8 : -8);
+      path = `M ${endX} ${point.y} H ${outX} L ${point.x} ${point.y}`;
+    } else {
+      const below = y >= point.y;
+      const endY = below ? y : y+h;
+      const endX = Math.max(x+10,Math.min(point.x,x+w-10));
+      const midY = Math.abs(point.y-endY) > 8 ? endY+(below ? -8 : 8) : endY;
+      path = `M ${endX} ${endY} V ${midY} L ${point.x} ${point.y}`;
     }
+    pinHalo.setAttribute('d',path);
+    pinLine.setAttribute('d',path);
+    pinDot.setAttribute('cx',point.x);
+    pinDot.setAttribute('cy',point.y);
+    tether.classList.toggle('vm-building-pin-visible',point.y < y || point.y > y+h || point.x < x || point.x > x+w);
   }
 
   function focusBuilding(correcting = false) {
@@ -184,7 +243,17 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   const layout = new ResizeObserver(queuePlace);
   layout.observe(panel);
   layout.observe(container);
-  container.addEventListener('change',queuePlace);
+  // Re-place when a drawer opens or controls change even if the map is stationary.
+  const controlChanges = new MutationObserver(changes => {
+    if (!panel.hidden && changes.some(({target})=>
+      !panel.contains(target) && !tether.contains(target) &&
+      (target === controlRoot || target === container || target.closest?.(menuSelector) ||
+       (controlRoot.contains(target) && (target.closest?.(controlSelector) ||
+        target.matches?.('.maplibregl-control-container, [class^="maplibregl-ctrl-"]')))))) queuePlace();
+  });
+  controlChanges.observe(document.body,{subtree:true,childList:true,attributes:true,
+    attributeFilter:['hidden','class','open','aria-expanded','style','data-open']});
+  controlRoot.addEventListener('change',queuePlace);
   const material = new MeshBasicMaterial({color:0x00c5ab, transparent:true, opacity:0.65,
     depthWrite:false, side:DoubleSide, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-3});
 
@@ -206,7 +275,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     if (correctionFrame) cancelAnimationFrame(correctionFrame);
     correctionFrame = undefined;
     focusCorrection = false;
-    tether.hidden = true;
+    tether.classList.remove('vm-building-pin-visible');
     for (const {mesh,own} of overlays) { mesh.removeFromParent(); if (own) mesh.geometry.dispose(); }
     overlays = [];
     panel.hidden = true;
@@ -238,13 +307,22 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     list(body, [
       ['EGID', info.egid],
       [gvz ? 'GVZ-Nr.' : 'Gebäude-Nr.', buildingNo],
-      ['Höhe', buildingHeight(info.GESAMTHOEHE)],
-      ['Baujahr', Number(a?.gbauj) > 0 ? a.gbauj : undefined],
-      ['Geschosse', Number(a?.gastw) > 0 ? a.gastw : undefined],
-      ['Wohnungen', a?.ganzwhg],
       [egrid ? 'EGRID' : 'Parzelle', egrid ?? a?.lparz],
       ['Heizung', a && ([7580,7581,7582].includes(Number(a.genh1)) ? 'Fernwärme' : heating(a,1))]
     ]);
+    const stats = control('div','','vm-building-stats');
+    function stat(label,value) {
+      if (!valid(value)) return;
+      const item = control('span');
+      item.append(control('b',String(value)),control('small',label));
+      stats.append(item);
+    }
+    const height = buildingHeight(info.GESAMTHOEHE);
+    stat('Höhe',height === 'Nicht verfügbar' ? '–' : height);
+    stat('Baujahr', Number(a?.gbauj) > 0 ? a.gbauj : undefined);
+    stat('Gesch.', Number(a?.gastw) > 0 ? a.gastw : undefined);
+    stat('Whg.',a?.ganzwhg);
+    body.append(stats);
     if (message) {
       const status = control('p', message);
       status.setAttribute('role','status');
@@ -625,8 +703,9 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       map.off('movestart',onMoveStart);
       map.off('resize',onResize);
       layout.disconnect();
+      controlChanges.disconnect();
       if (layoutFrame) cancelAnimationFrame(layoutFrame);
-      container.removeEventListener('change',queuePlace);
+      controlRoot.removeEventListener('change',queuePlace);
       material.dispose();
       tether.remove();
       panel.remove();
