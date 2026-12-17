@@ -41,15 +41,7 @@ body { background: #e7f2ee; }
 }
 .vm-building-info:not(.vm-building-placed) {visibility:hidden;}
 .vm-building-info[hidden] {display:none;}
-.vm-building-info header strong, .vm-building-info dl, .vm-building-stats, .vm-building-info button.vm-building-height-info {
-  width:24px; height:24px; margin:0; padding:0; align-self:center;
-  color:#17695c; font:1rem/1 system-ui,sans-serif;
-}
-.vm-building-info .vm-building-height-help {
-  padding:.35rem .42rem; border-radius:.38rem; background:#eaf6f0;
-}
-.vm-building-height-help a {color:#17695c; font-weight:600;}
-.vm-building-info p {
+.vm-building-info header strong, .vm-building-info dl, .vm-building-stats, .vm-building-info p {
   -webkit-user-select:text;
   user-select:text;
   -webkit-touch-callout:default;
@@ -69,6 +61,14 @@ body { background: #e7f2ee; }
 .vm-building-stats span {display:flex; flex-wrap:wrap; align-items:baseline; gap:.05rem .26rem; line-height:1.15;}
 .vm-building-stats small {order:-1; font-size:.72rem; color:#3d655d;}
 .vm-building-stats b {font-size:.8rem; font-variant-numeric:tabular-nums;}
+.vm-building-info button.vm-building-height-info {
+  width:24px; height:24px; margin:0; padding:0; align-self:center;
+  color:#17695c; font:1rem/1 system-ui,sans-serif;
+}
+.vm-building-info .vm-building-height-help {
+  padding:.35rem .42rem; border-radius:.38rem; background:#eaf6f0;
+}
+.vm-building-height-help a {color:#17695c; font-weight:600;}
 .vm-building-info p {margin:.2rem 0 0; font-size:.77rem;}
 .vm-building-details {display:block; color:#17695c; font-size:.78rem; font-weight:650; padding:.2rem 0 0;}
 .vm-building-roof-pin {position:absolute; inset:0; z-index:1; width:100%; height:100%; pointer-events:none; visibility:hidden;}

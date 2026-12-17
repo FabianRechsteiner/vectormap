@@ -281,6 +281,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   }
   function display(info, gwr, message) {
     const a = gwr?.building;
+    const restoreHelpFocus = body.contains(document.activeElement) &&
+      document.activeElement.matches('.vm-building-height-info');
     title.replaceChildren();
     const street = gwr?.address ?? '3D-Gebäude';
     title.append(control('span', street + (gwr?.locality ? ',' : '')));
@@ -351,6 +353,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     }
     panel.hidden = false;
     panel.classList.toggle('vm-building-touch', Boolean(anchor?.mobile));
+    if (restoreHelpFocus) heightButton.focus({preventScroll:true});
     queuePlace();
   }
   function rootOf(object, roots) {
