@@ -653,12 +653,13 @@
     document.addEventListener("touchend", stopDragging);
     document.addEventListener("touchcancel", stopDragging);
     window.addEventListener("blur", stopDragging);
-    rootEl.addEventListener("mousedown", () => {
-      splitDragActive = true;
-    });
-    rootEl.addEventListener("touchstart", () => {
-      splitDragActive = true;
-    });
+    const isBuildingPopup = ({target}) =>
+      Boolean((target?.closest ? target : target?.parentElement)?.closest(".vm-building-info"));
+    const startSplitDrag = (event) => {
+      if (!isBuildingPopup(event)) splitDragActive = true;
+    };
+    rootEl.addEventListener("mousedown", startSplitDrag);
+    rootEl.addEventListener("touchstart", startSplitDrag);
     rootEl.addEventListener("mousemove", () => {
       if (splitDragActive) {
         scheduleSplitPositionSync();
@@ -670,7 +671,7 @@
       }
     });
     rootEl.addEventListener("selectstart", (event) => {
-      if (splitDragActive) {
+      if (splitDragActive && !isBuildingPopup(event)) {
         event.preventDefault();
       }
     });
