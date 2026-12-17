@@ -1,4 +1,5 @@
-import { inspectBuildings } from "./building-inspector.mjs";
+import { buildingThemes } from './building-themes.mjs?v=height-range';
+import { inspectBuildings } from "./building-inspector.mjs?v=height-range";
 export { arrangePrisma3DLabels } from "./prisma-3d-labels.mjs";
 
 export const sources3D = Object.freeze({
@@ -8,7 +9,7 @@ export const sources3D = Object.freeze({
 
 /** Attach to an already loaded map using the accompanying style. Reattach after setStyle(). */
 export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilesets = sources3D, onState = () => {},
-  managerOptions, initialBuilding, onBuildingSelection,
+  managerOptions, initialBuilding, onBuildingSelection, buildingTheme = null,
   terrainSource = 'vm-terrain', beforeLayer, loadRenderer = () => import('maplibre-gl-three') } = {}) {
   const managers = new Map();
   const starting = new Map();
@@ -25,6 +26,7 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
     const entry = active.get(key);
     if (!entry) return;
     if (key === "buildings" && !resetting) inspector?.clear();
+    entry.theme?.dispose();
     active.delete(key);
     if (!entry.layer.isDestroyed()) entry.layer.destroy();
   };
@@ -81,7 +83,7 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
       if (!manager || gone || current !== generation || active.has(key)) return;
       try {
         const layer = manager.createLayer({ id: 'vm-3d-' + key, separatorBefore: false, separatorAfter: false });
-        const entry = {layer};
+        const entry = {layer, theme:key === "buildings" ? buildingThemes(map) : null};
         active.set(key, entry);
         onState(key, 'Kacheln werden gesucht …');
         map.addLayer(layer, beforeId);
@@ -93,6 +95,10 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
           const renderer = asset.getTilesRenderer();
           entry.group = renderer.group;
           entry.visible = new Set([...renderer.visibleTiles].map(tile => tile.engineData?.scene).filter(Boolean));
+          if (entry.theme) {
+            entry.theme.set(buildingTheme,entry.visible);
+            renderer.addEventListener('dispose-model', event => entry.theme.release(event.scene));
+          }
           renderer.errorTarget = data.errorTarget ?? 16;
           renderer.loadSiblings = false;
           if (renderer.downloadQueue) renderer.downloadQueue.maxJobsPerOrigin = 6;
@@ -104,6 +110,7 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
             entry.visible ??= new Set();
             if (event.visible && event.scene) {
               entry.visible.add(event.scene);
+              entry.theme?.show(event.scene);
               if (key === 'buildings') inspector?.showRoot(event.scene);
             }
             else {
@@ -155,6 +162,13 @@ export function installBasemap3D(map, { status = () => {}, minPitch = 15, tilese
     getManager(mode = 'ellipsoidal-ecef') { return managers.get(mode); },
     setTerrain,
     restoreBuilding(id) { inspector?.restore(id); },
+    setBuildingTheme(next) {
+      buildingTheme = next;
+      const entry = active.get('buildings');
+      if (!entry?.theme) return;
+      entry.theme.set(next,entry.visible);
+      inspector?.themeChanged();
+    },
     setEnabled(key, on) {
       if (!Object.hasOwn(tilesets, key)) throw new Error('Unbekannter 3D-Layer: ' + key);
       enabled[key] = Boolean(on);
