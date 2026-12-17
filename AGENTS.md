@@ -299,3 +299,9 @@ Provide a concise summary containing:
 5. Remaining issues, if any
 
 Avoid lengthy implementation narratives.
+
+## 14. Independent AI Review Before Merge
+
+- Every pull request must receive a code review from an independent AI reviewer before it is merged. Use a separate agent or a repository review bot that did not implement the change. The author's self-review and automated tests do not replace this review.
+- The review must cover the latest pull request head commit. Record the reviewed commit and the outcome in the pull request. If any commit is pushed after the review, request a fresh review.
+- Fix blocking findings before merging and have the fixes independently reviewed again. If no independent review is available or it is still pending, leave the pull request open and report the blocker.
