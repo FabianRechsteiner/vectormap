@@ -1,10 +1,12 @@
-import { BufferGeometry, Float32BufferAttribute, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector2 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector2, Vector3 } from 'three';
 
 const HEAT = {7400:'Kein Wärmeerzeuger',7410:'Wärmepumpe',7411:'Wärmepumpe',7420:'Thermische Solaranlage',7421:'Thermische Solaranlage',7430:'Heizkessel',7431:'Heizkessel',7432:'Heizkessel (nicht kondensierend)',7433:'Heizkessel (nicht kondensierend)',7434:'Heizkessel (kondensierend)',7435:'Heizkessel (kondensierend)',7436:'Ofen',7440:'Wärmekraftkopplung',7441:'Wärmekraftkopplung',7450:'Elektrospeicherheizung',7451:'Elektrospeicherheizung',7452:'Elektrodirektheizung',7460:'Wärmetauscher',7461:'Wärmetauscher',7499:'Anderer Wärmeerzeuger'};
 const ENERGY = {7501:'Luft',7510:'Erdwärme',7511:'Erdwärmesonde',7512:'Erdregister',7513:'Wasser',7520:'Gas',7530:'Heizöl',7540:'Holz',7541:'Stückholz',7542:'Pellets',7543:'Holzschnitzel',7550:'Abwärme',7560:'Strom',7570:'Solare Wärme',7580:'Fernwärme',7581:'Fernwärme (Hochtemperatur)',7582:'Fernwärme (Niedertemperatur)',7598:'Unbestimmt',7599:'Andere Energiequelle'};
 const GWR = 'https://api3.geo.admin.ch/rest/services/ech/MapServer/';
 const GWR_LAYER = 'ch.bfs.gebaeude_wohnungs_register';
 const HOLD_MS = 480, HOLD_SLOP = 10;
+const HEIGHT_SOURCE = 'https://www.swisstopo.admin.ch/de/landschaftmodell-swissbuildings3d-3-0-beta';
+let heightHelpSequence = 0;
 const control = (tag, text, className) => {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
@@ -20,6 +22,11 @@ function batchId(attr, vertex) {
   return Number.isSafeInteger(id) && id >= 0 && Math.abs(id - value) <= 0.05 ? id : undefined;
 }
 const valid = value => value != null && String(value).trim() !== '' && String(value).trim() !== '-';
+const heightFormat = new Intl.NumberFormat('de-CH', {maximumFractionDigits:2});
+function buildingHeight(value) {
+  const metres = typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value.trim()) ? Number(value) : value;
+  return Number.isFinite(metres) && metres > 0 ? heightFormat.format(metres) + ' m' : 'Nicht verfügbar';
+}
 const label = (table, code) => valid(code) ? table[code] ?? 'Code ' + code : undefined;
 const heating = (a, suffix) => [label(HEAT,a['gwaerzh'+suffix]),
   Number(a['genh'+suffix]) === 7500 ? undefined : label(ENERGY,a['genh'+suffix])].filter(Boolean).join(' · ');
@@ -30,6 +37,26 @@ const uuid = value => {
 };
 const gmlId = value => typeof value === 'string' && /^[\w.:-]{1,120}$/.test(value) ? 'gml:' + value : null;
 const featureId = data => uuid(data.UUID) ?? gmlId(data['gml:id']);
+
+// Generate candidates beside real control edges, not from fixed mobile rail widths.
+function findBuildingCardPosition(point,w,h,width,height,blocks) {
+  const margin = 8, gap = 9;
+  if (!w || !h || width < w+2*margin || height < h+2*margin) return;
+  const clamp = (v,max) => Math.max(margin,Math.min(v,max-margin));
+  const x0 = point.x-w/2, y0 = point.y-h-25;
+  const xs = new Set([x0, margin, width-w-margin, point.x-w-gap, point.x+gap]
+    .concat(blocks.flatMap(b=>[b.left-w-gap,b.right+gap])).map(x=>clamp(x,width-w)));
+  const ys = new Set([y0, margin, height-h-margin, point.y+22]
+    .concat(blocks.flatMap(b=>[b.top-h-gap,b.bottom+gap])).map(y=>clamp(y,height-h)));
+  let best, cost = Infinity;
+  for (const y of ys) for (const x of xs) {
+    if (blocks.some(b=> x < b.right+gap && x+w > b.left-gap && y < b.bottom+gap && y+h > b.top-gap)) continue;
+    if (point.x > x-gap && point.x < x+w+gap && point.y > y-gap && point.y < y+h+gap) continue;
+    const score = Math.hypot((x-x0)*.72,y-y0) + (y+h > point.y ? 90 : 0);
+    if (score < cost) { cost = score; best = {x,y}; }
+  }
+  return best;
+}
 
 export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   const panel = control('section', '', 'vm-building-info');
@@ -43,13 +70,43 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   header.append(title, closeButton);
   const body = control('div');
   panel.append(header, body);
-  map.getContainer().append(panel);
+  const makePinPart = tag => document.createElementNS('http://www.w3.org/2000/svg',tag);
+  const tether = makePinPart('svg');
+  tether.setAttribute('class','vm-building-roof-pin');
+  tether.setAttribute('aria-hidden','true');
+  const pinHalo = makePinPart('path'), pinLine = makePinPart('path'), pinDot = makePinPart('circle');
+  pinDot.setAttribute('r','4');
+  tether.append(pinHalo,pinLine,pinDot);
+  map.getContainer().append(tether,panel);
   const container = map.getContainer(), canvas = map.getCanvas();
+  const controlRoot = container.closest('#compare-root') ?? container;
+  const controlSelector = [
+    '.maplibregl-ctrl', '.maplibregl-popup', '.vm-city-credit', '.vm-3d-settings',
+    '.vectormap-search-panel.is-open', '.vtb-basemap-control[data-open="true"] .vtb-panel:not([hidden])',
+    '.maplibregl-compare .compare-swiper-vertical', '.maplibregl-compare .compare-swiper-horizontal'
+  ].join(',');
+  const portalSelector = '.vectormap-ogc-panel.is-open .vectormap-ogc-catalog,.vectormap-ogc-layer-details.is-open';
+  const menuSelector = '.vtb-basemap-control,.vectormap-search-panel,.vectormap-ogc-panel,.vectormap-ogc-layer-details';
+  function protectedAreas(rect) {
+    const areas = [];
+    for (const el of [...controlRoot.querySelectorAll(controlSelector), ...document.querySelectorAll(portalSelector)]) {
+      if (!el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') continue;
+      const b = el.getBoundingClientRect();
+      if (b.width <= 0 || b.height <= 0 || b.left >= rect.right || b.right <= rect.left ||
+          b.top >= rect.bottom || b.bottom <= rect.top) continue;
+      areas.push({left:b.left-rect.left, top:b.top-rect.top, right:b.right-rect.left, bottom:b.bottom-rect.top});
+    }
+    return areas;
+  }
   const pointer = new Vector2(), ray = new Raycaster(), cache = new Map();
   const meshIndex = new WeakMap(), hits = [];
   // Rank visible intersections ourselves: the renderer also tracks active but hidden tiles.
   ray.firstHitOnly = false;
+  const projected = new Vector3();
   let overlays = [], selection, pending, anchor, hoverFrame, hoverPoint, restoreId;
+  let lastPosition, roof, queuedFocus;
+  let heightHelpOpen = false;
+  const heightHelpId = 'vm-building-height-help-' + ++heightHelpSequence;
   let hoverX, hoverY, lastHover = 0, layoutFrame, hoverHit, clickRetry;
   const touchPointers = new Set();
   let hold, recentTouch;
@@ -58,61 +115,134 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     layoutFrame=requestAnimationFrame(() => { layoutFrame=undefined; placePanel(); });
   }
 
-  function placePanel() {
-    if (panel.hidden || !anchor) return;
-    const rect = container.getBoundingClientRect();
-    panel.classList.toggle('vm-building-mobile',anchor.mobile);
-    if (anchor.mobile) {
-      panel.style.removeProperty('left');
-      panel.style.removeProperty('top');
-      // Keep attribution, logos and other controls already at the foot of the map accessible.
-      const width = panel.offsetWidth;
-      const start = rect.left + (rect.width - width) / 2, end = start + width;
-      let inset = 10;
-      for (const el of container.querySelectorAll('.maplibregl-ctrl-bottom-left > *, .maplibregl-ctrl-bottom-right > *')) {
-        if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
-        const b = el.getBoundingClientRect();
-        if (b.width && b.height && b.right > start && b.left < end && b.bottom > rect.top) {
-          inset = Math.max(inset,rect.bottom - b.top + 8);
-        }
+  function buildingScreenBounds(allowClippedRoof = false) {
+    const camera = getLayer()?.layer?.three?.getCamera();
+    if (!camera || !canvas.clientWidth || !canvas.clientHeight) return;
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const {mesh, corners} of overlays) {
+      for (const corner of corners) {
+        projected.copy(corner).applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        if (projected.z >= 0) continue;
+        projected.applyMatrix4(camera.projectionMatrix);
+        if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y) ||
+            !(projected.z >= -1 && projected.z <= 1)) continue;
+        left = Math.min(left, projected.x);
+        right = Math.max(right, projected.x);
+        top = Math.min(top, -projected.y);
+        bottom = Math.max(bottom, -projected.y);
       }
-      panel.style.setProperty('--vm-building-bottom',inset+'px');
-      panel.classList.add('vm-building-placed');
+    }
+    if (left > 1 || right < -1 || top > 1 || bottom < -1) return;
+    const offsetX = canvas.offsetLeft, offsetY = canvas.offsetTop;
+    let x = (Math.max(-1,left) + Math.min(1,right)) / 2, y = top;
+    if (roof) {
+      projected.copy(roof.vertex).applyMatrix4(roof.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      const inFront = projected.z < 0;
+      projected.applyMatrix4(camera.projectionMatrix);
+      if (inFront && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1 && Math.abs(projected.z) <= 1) {
+        x = projected.x;
+        y = -projected.y;
+      } else if (!allowClippedRoof) return;
+    }
+    return {
+      x: offsetX + (x + 1)*canvas.clientWidth/2,
+      y: offsetY + (y + 1)*canvas.clientHeight/2,
+      centreX: offsetX + (left + right + 2)*canvas.clientWidth/4,
+      centreY: offsetY + (top + bottom + 2)*canvas.clientHeight/4
+    };
+  }
+
+  function followBuilding() {
+    if (panel.hidden || !anchor) return;
+    const point = buildingScreenBounds();
+    if (!point) {
+      lastPosition = undefined;
+      tether.classList.remove('vm-building-pin-visible');
+      panel.classList.remove('vm-building-placed');
       return;
     }
-    const margin = 10, gap = 16, w = panel.offsetWidth, h = panel.offsetHeight;
-    const clamp = (v, upper) => Math.max(margin, Math.min(v, upper - margin));
-    const blocks = [...(container.closest('#compare-root') ?? container)
-      .querySelectorAll('.maplibregl-ctrl, button, [role="button"], input')]
-      .filter(el => !panel.contains(el) && el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
-      .map(el => el.getBoundingClientRect())
-      .filter(r => r.width && r.height && r.right > rect.left && r.left < rect.right && r.bottom > rect.top && r.top < rect.bottom);
-    const options = [
-      [anchor.x + gap, anchor.y - h - gap], [anchor.x - w - gap, anchor.y - h - gap],
-      [anchor.x + gap, anchor.y + gap], [anchor.x - w - gap, anchor.y + gap],
-      [anchor.x + gap, anchor.y - h / 2], [anchor.x - w - gap, anchor.y - h / 2],
-      [rect.width / 2 - w / 2, rect.height - h - margin - 30],
-      [rect.width / 2 - w / 2, margin + 42],
-      [margin, rect.height - h - margin - 30]
-    ];
-    let best, low = Infinity;
-    for (const [x,y] of options) {
-      const px = clamp(x,rect.width - w), py = clamp(y,rect.height - h);
-      let score = Math.hypot(px-x,py-y) + 0.04*Math.hypot(px + w/2-anchor.x,py + h/2-anchor.y);
-      if (px - 4 < anchor.x && px+w+4 > anchor.x && py-4 < anchor.y && py+h+4 > anchor.y) score += 4000;
-      for (const b of blocks) {
-        const wx = Math.min(rect.left+px+w,b.right+5) - Math.max(rect.left+px,b.left-5);
-        const hy = Math.min(rect.top+py+h,b.bottom+5) - Math.max(rect.top+py,b.top-5);
-        if (wx>0 && hy>0) score += 10000 + wx*hy;
-      }
-      if (score < low) { low=score; best=[px,py]; }
-    }
-    if (best) { panel.style.left = best[0]+'px'; panel.style.top = best[1]+'px'; panel.classList.add('vm-building-placed'); }
+    if (lastPosition && Math.abs(point.x-lastPosition.x) < 0.5 &&
+        Math.abs(point.y-lastPosition.y) < 0.5) return;
+    placePanel(point);
   }
+
+  function placePanel(point = buildingScreenBounds()) {
+    if (panel.hidden || !anchor || !point) {
+      panel.classList.remove('vm-building-placed');
+      tether.classList.remove('vm-building-pin-visible');
+      lastPosition = undefined;
+      return;
+    }
+    lastPosition = point;
+    const rect = container.getBoundingClientRect();
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const spot = findBuildingCardPosition(point,w,h,rect.width,rect.height,protectedAreas(rect));
+    if (!spot) {
+      panel.classList.remove('vm-building-placed');
+      tether.classList.remove('vm-building-pin-visible');
+      return;
+    }
+    const {x,y} = spot;
+    panel.style.left = x+'px';
+    panel.style.top = y+'px';
+    panel.classList.add('vm-building-placed');
+    const horizontallyOutside = point.x < x || point.x > x+w;
+    const verticallyAligned = point.y >= y+8 && point.y <= y+h-8;
+    let path;
+    if (horizontallyOutside && verticallyAligned) {
+      const right = point.x > x+w;
+      const endX = right ? x+w : x;
+      const outX = endX+(right ? 8 : -8);
+      path = `M ${endX} ${point.y} H ${outX} L ${point.x} ${point.y}`;
+    } else {
+      const below = y >= point.y;
+      const endY = below ? y : y+h;
+      const endX = Math.max(x+10,Math.min(point.x,x+w-10));
+      const midY = Math.abs(point.y-endY) > 8 ? endY+(below ? -8 : 8) : endY;
+      path = `M ${endX} ${endY} V ${midY} L ${point.x} ${point.y}`;
+    }
+    pinHalo.setAttribute('d',path);
+    pinLine.setAttribute('d',path);
+    pinDot.setAttribute('cx',point.x);
+    pinDot.setAttribute('cy',point.y);
+    tether.classList.toggle('vm-building-pin-visible',point.y < y || point.y > y+h || point.x < x || point.x > x+w);
+  }
+
+  function focusBuilding() {
+    const point = buildingScreenBounds(true);
+    if (!point || !selection || typeof map.panBy !== 'function') return;
+    const rect = container.getBoundingClientRect();
+    const targetY = Math.min(rect.height-36,
+      Math.max(rect.height*(anchor.mobile ? .73 : .66), panel.offsetHeight+67));
+    const offset = [point.x-rect.width/2,point.y-targetY];
+    if (Math.hypot(...offset) < 4) return;
+    map.panBy(offset,{duration:330},{vmBuildingFocus:true});
+  }
+
+  function closePopup() {
+    const point = buildingScreenBounds(true);
+    const rect = container.getBoundingClientRect();
+    clear();
+    if (point) {
+      const offset = [point.centreX-rect.width/2,point.centreY-rect.height/2];
+      if (Math.hypot(...offset) >= 4) map.panBy?.(offset,{duration:300},{vmBuildingFocus:true});
+    }
+  }
+
   const layout = new ResizeObserver(queuePlace);
   layout.observe(panel);
   layout.observe(container);
-  container.addEventListener('change',queuePlace);
+  // Re-place when a drawer opens or controls change even if the map is stationary.
+  const controlChanges = new MutationObserver(changes => {
+    if (!panel.hidden && changes.some(({target})=>
+      !panel.contains(target) && !tether.contains(target) &&
+      (target === controlRoot || target === container || target.closest?.(menuSelector) ||
+       (controlRoot.contains(target) && (target.closest?.(controlSelector) ||
+        target.matches?.('.maplibregl-control-container, [class^="maplibregl-ctrl-"]')))))) queuePlace();
+  });
+  controlChanges.observe(document.body,{subtree:true,childList:true,attributes:true,
+    attributeFilter:['hidden','class','open','aria-expanded','style','data-open']});
+  controlRoot.addEventListener('change',queuePlace);
   const material = new MeshBasicMaterial({color:0x00c5ab, transparent:true, opacity:0.65,
     depthWrite:false, side:DoubleSide, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-3});
 
@@ -130,28 +260,85 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     pending?.abort();
     pending = undefined;
     selection = undefined;
+    roof = queuedFocus = undefined;
+    heightHelpOpen = false;
+    tether.classList.remove('vm-building-pin-visible');
     for (const {mesh,own} of overlays) { mesh.removeFromParent(); if (own) mesh.geometry.dispose(); }
     overlays = [];
     panel.hidden = true;
+    lastPosition = undefined;
     panel.classList.remove('vm-building-placed');
     map.triggerRepaint();
   }
   function list(parent, rows) {
     const dl = control('dl');
     for (const [name, value] of rows) if (valid(value)) {
-      dl.append(control('dt', name), control('dd', String(value)));
+      const field = control('dd', String(value));
+      field.title = String(value);
+      dl.append(control('dt', name), field);
     }
     if (dl.childElementCount) parent.append(dl);
   }
   function display(info, gwr, message) {
     const a = gwr?.building;
-    title.textContent = gwr?.address ?? '3D-Gebäude';
+    const restoreHelpFocus = body.contains(document.activeElement) &&
+      document.activeElement.matches('.vm-building-height-info');
+    title.replaceChildren();
+    const street = gwr?.address ?? '3D-Gebäude';
+    title.append(control('span', street + (gwr?.locality ? ',' : '')));
+    if (gwr?.locality) title.append(control('span',gwr.locality,'vm-building-locality'));
     body.replaceChildren();
+    const buildingNo = typeof a?.gebnr === 'string' && !/^n\.[vn]\.$/i.test(a.gebnr.trim())
+      ? a.gebnr.trim() : undefined;
+    // Zürich AV uses BFS municipality + optional surveying district + insurance number.
+    const bfs = Number(a?.ggdenr);
+    const gvz = a?.gdekt === 'ZH' && Number.isInteger(bfs) && bfs > 0 && bfs <= 999 &&
+      /^\d{3}(?:[A-Z]{2})?\d{5}$/.test(buildingNo ?? '') && buildingNo.slice(0,3) === String(bfs).padStart(3,'0');
+    const egrid = /^CH\d{12}$/.test(a?.egrid ?? '') ? a.egrid : undefined;
     list(body, [
       ['EGID', info.egid],
-      ['Wohnungen', a?.ganzwhg],
-      ['Heizung', a && heating(a,1)]
+      [gvz ? 'GVZ-Nr.' : 'Gebäude-Nr.', buildingNo],
+      [egrid ? 'EGRID' : 'Parzelle', egrid ?? a?.lparz],
+      ['Heizung', a && ([7580,7581,7582].includes(Number(a.genh1)) ? 'Fernwärme' : heating(a,1))]
     ]);
+    const stats = control('div','','vm-building-stats');
+    const heightHelp = control('p', '', 'vm-building-height-help');
+    heightHelp.id = heightHelpId;
+    heightHelp.hidden = !heightHelpOpen;
+    const source = control('a','swisstopo: swissBUILDINGS³D');
+    source.href = HEIGHT_SOURCE;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    heightHelp.append(
+      document.createTextNode('Vectormap übernimmt die Höhe direkt aus den 3D Tiles von '),
+      source,
+      document.createTextNode(' (Attribut GESAMTHOEHE) und berechnet sie nicht selbst. Der Wert ist der Höhenunterschied zwischen Geländebezugspunkt und höchstem Punkt des modellierten Dachs.')
+    );
+    const heightButton = control('button','ⓘ','vm-building-height-info');
+    heightButton.type = 'button';
+    heightButton.setAttribute('aria-label','Quelle und Bedeutung der Gebäudehöhe');
+    heightButton.setAttribute('aria-controls',heightHelpId);
+    heightButton.setAttribute('aria-expanded',String(heightHelpOpen));
+    heightButton.addEventListener('click', () => {
+      heightHelpOpen = !heightHelpOpen;
+      heightHelp.hidden = !heightHelpOpen;
+      heightButton.setAttribute('aria-expanded',String(heightHelpOpen));
+      queuePlace();
+    });
+    function stat(label,value,button) {
+      if (!valid(value)) return;
+      const item = control('span');
+      item.append(control('small',label));
+      if (button) item.append(button);
+      item.append(control('b',String(value)));
+      stats.append(item);
+    }
+    const height = buildingHeight(info.GESAMTHOEHE);
+    stat('Höhe',height === 'Nicht verfügbar' ? '–' : height,heightButton);
+    stat('Baujahr', Number(a?.gbauj) > 0 ? a.gbauj : undefined);
+    stat('Geschosse', Number(a?.gastw) > 0 ? a.gastw : undefined);
+    stat('Wohnungen',a?.ganzwhg);
+    body.append(stats,heightHelp);
     if (message) {
       const status = control('p', message);
       status.setAttribute('role','status');
@@ -165,6 +352,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       body.append(link);
     }
     panel.hidden = false;
+    panel.classList.toggle('vm-building-touch', Boolean(anchor?.mobile));
+    if (restoreHelpFocus) heightButton.focus({preventScroll:true});
     queuePlace();
   }
   function rootOf(object, roots) {
@@ -236,7 +425,28 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       overlay.frustumCulled = false;
       mesh.add(overlay);
       overlay.updateWorldMatrix(true,false);
-      overlays.push({mesh:overlay,own:!all});
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const {min,max} = geometry.boundingBox;
+      const corners = [];
+      for (const x of [min.x,max.x]) for (const y of [min.y,max.y]) for (const z of [min.z,max.z]) {
+        corners.push(new Vector3(x,y,z));
+      }
+      overlays.push({mesh:overlay,own:!all,corners});
+    }
+    // The renderer's local scene uses east / up / south. Find a real vertex
+    // on the selected roof once, then keep it in mesh space across camera moves.
+    let highest = -Infinity;
+    const vertex = new Vector3();
+    for (const {mesh} of overlays) {
+      const pos = mesh.geometry.getAttribute('position');
+      for (let i=0; i<(pos?.count ?? 0); i++) {
+        vertex.set(pos.getX(i),pos.getY(i),pos.getZ(i));
+        const up = projected.copy(vertex).applyMatrix4(mesh.matrixWorld).y;
+        if (up > highest) {
+          highest = up;
+          roof = {mesh,vertex:vertex.clone()};
+        }
+      }
     }
     map.triggerRepaint();
   }
@@ -247,9 +457,15 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     mark(found);
     onSelection(featureId(found.info));
     const {info} = found;
-    if (!info.egid) { display(info,null,'Keine EGID im 3D-Modell vorhanden.'); return; }
-    if (cache.has(info.egid)) { const data = cache.get(info.egid); display(info,data,data ? '' : 'Kein GWR-Eintrag gefunden.'); return; }
-    display(info,null,'GWR-Daten werden geladen …');
+    function show(data, message) {
+      display(info,data,message);
+      if (restored) return;
+      if (anchor.mobile && touchPointers.size) queuedFocus = found;
+      else focusBuilding();
+    }
+    if (!info.egid) { show(null,'Keine EGID im 3D-Modell vorhanden.'); return; }
+    if (cache.has(info.egid)) { const data = cache.get(info.egid); show(data,data ? '' : 'Kein GWR-Eintrag gefunden.'); return; }
+    show(null,'GWR-Daten werden geladen …');
     const controller = new AbortController();
     pending = controller;
     try {
@@ -268,6 +484,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
         ?? results.find(r=>idOf(r)) ?? results[0];
       const normalized = record ? {building:record.attributes,
         address:valid(record.attributes.strname_deinr) ? record.attributes.strname_deinr : undefined,
+        locality:valid(record.attributes.strname_deinr)
+          ? [record.attributes.dplz4,record.attributes.dplzname].filter(valid).join(' ') : undefined,
         featureId:idOf(record)} : null;
       if (selection !== found || controller.signal.aborted) return;
       if (cache.size >= 100) cache.delete(cache.keys().next().value);
@@ -316,15 +534,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const batch = ids.findIndex(id => normalize(id) === (byGml ? restoreId : restoreId.toLowerCase()));
     if (batch < 0 || !indexTile(root).has(batch)) return;
     const found = readFeature(root,batch);
-    const lng = Number(found.info.Longitude), lat = Number(found.info.Latitude);
-    const point = valid(found.info.Longitude) && valid(found.info.Latitude) &&
-      Math.abs(lng) <= 180 && Math.abs(lat) <= 90 ? map.project?.([lng,lat]) : null;
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    anchor = {
-      x: Number.isFinite(point?.x) ? Math.max(0,Math.min(width,point.x)) : width / 2,
-      y: Number.isFinite(point?.y) ? Math.max(0,Math.min(height,point.y)) : height / 2,
-      mobile: Boolean(window.matchMedia?.('(pointer: coarse)').matches)
-    };
+    anchor = {mobile: anchor?.mobile ?? Boolean(window.matchMedia?.('(pointer: coarse)').matches)};
     void open(found,true);
   }
   function restoreFromVisible() {
@@ -362,7 +572,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const result = cached ? hoverHit : pick(point,true);
     const found = result && identify(result.hit,result.root);
     if (!found) return false;
-    anchor = {x:point.x,y:point.y,mobile};
+    anchor = {mobile};
     if (selection?.root === found.root && selection.batch === found.batch) {
       queuePlace();
       map.triggerRepaint();
@@ -397,7 +607,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     clearTimeout(hold.timer);
     hold = undefined;
   }
-  function onMoveStart() {
+  function onMoveStart(event) {
+    if (!event?.vmBuildingFocus) queuedFocus = undefined;
     cancelHold();
     cancelClickRetry();
     resetCursor();
@@ -407,9 +618,10 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     queuePlace();
   }
   function touchStart(event) {
-    if (event.pointerType !== 'touch') return;
+    // The browser owns selection gestures inside the popup.
+    if (event.pointerType !== 'touch' || panel.contains(event.target)) return;
     touchPointers.add(event.pointerId);
-    if (touchPointers.size > 1) cancelHold();
+    if (touchPointers.size > 1) { queuedFocus = undefined; cancelHold(); }
     if (event.target !== canvas || touchPointers.size !== 1 || !event.isPrimary ||
         !getLayer() || map.isMoving?.()) return;
     resetCursor();
@@ -423,14 +635,20 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   }
   function touchMove(event) {
     if (hold?.id === event.pointerId &&
-        Math.hypot(event.clientX - hold.x,event.clientY - hold.y) > HOLD_SLOP) cancelHold();
+        Math.hypot(event.clientX - hold.x,event.clientY - hold.y) > HOLD_SLOP) { queuedFocus = undefined; cancelHold(); }
   }
   function touchEnd(event) {
     if (!touchPointers.delete(event.pointerId)) return;
     if (event.type === 'pointerup') recentTouch = {x:event.clientX,y:event.clientY,at:performance.now()};
     if (hold?.id === event.pointerId) cancelHold();
+    if (!touchPointers.size) {
+      const focus = event.type === 'pointerup' && queuedFocus && queuedFocus === selection;
+      queuedFocus = undefined;
+      if (focus) focusBuilding();
+    }
   }
   function resetTouch() {
+    queuedFocus = undefined;
     touchPointers.clear();
     recentTouch = undefined;
     cancelHold();
@@ -440,8 +658,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
         (!event.pointerType && recentTouch && performance.now() - recentTouch.at < 700 &&
          Math.hypot(event.clientX - recentTouch.x,event.clientY - recentTouch.y) < 24)) event.preventDefault();
   }
-  const escape = event => { if (event.key === 'Escape' && selection) clear(); };
-  closeButton.addEventListener('click',() => clear());
+  const escape = event => { if (event.key === 'Escape' && (selection || restoreId)) closePopup(); };
+  closeButton.addEventListener('click',closePopup);
   panel.addEventListener('keydown',escape);
   canvas.addEventListener('keydown',escape);
   canvas.addEventListener('pointermove',hover,{passive:true});
@@ -455,6 +673,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   map.on('movestart',onMoveStart);
   map.on('resize',onResize);
   map.on('click',click);
+  map.on('render',followBuilding);
   return {
     clear() { resetTouch(); clear(); resetCursor(); },
     restore(id) {
@@ -470,6 +689,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     },
     hideRoot(root) {
       if (selection?.root === root) {
+        restoreId ??= featureId(selection.info);
         if (restoreId) { clear(false); restoreFromVisible(); }
         else clear();
       }
@@ -478,6 +698,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     destroy() {
       clear(false);
       map.off('click',click);
+      map.off('render',followBuilding);
       resetCursor();
       canvas.removeEventListener('keydown',escape);
       canvas.removeEventListener('pointermove',hover);
@@ -492,9 +713,11 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       map.off('movestart',onMoveStart);
       map.off('resize',onResize);
       layout.disconnect();
+      controlChanges.disconnect();
       if (layoutFrame) cancelAnimationFrame(layoutFrame);
-      container.removeEventListener('change',queuePlace);
+      controlRoot.removeEventListener('change',queuePlace);
       material.dispose();
+      tether.remove();
       panel.remove();
     }
   };
