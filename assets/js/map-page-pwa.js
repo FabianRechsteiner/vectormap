@@ -4,7 +4,7 @@
   if (window.location.hostname === "map.vectormap.ch") {
     for (const [rel, href] of [
       ["manifest", "/assets/pwa/map.webmanifest"],
-      ["apple-touch-icon", "/assets/pwa/map-icon-180.png?v=2"]
+      ["apple-touch-icon", "/assets/pwa/map-icon-180.png?v=3"]
     ]) {
       const link = document.createElement("link");
       link.rel = rel;

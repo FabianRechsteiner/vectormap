@@ -36,10 +36,10 @@ test('dedicated map origin links exactly one same-origin manifest and never regi
     const manifests = elements.filter(el => el.rel === 'manifest');
     assert.equal(manifests.length, 1);
     assert.equal(new URL(manifests[0].href, mapHost).href, mapHost + '/assets/pwa/map.webmanifest');
-    assert.equal(elements.find(el => el.rel === 'apple-touch-icon').href, '/assets/pwa/map-icon-180.png?v=2');
+    assert.equal(elements.find(el => el.rel === 'apple-touch-icon').href, '/assets/pwa/map-icon-180.png?v=3');
     assert.deepEqual(workers, []);
   }
-  assert.match(read('maps/map/index.html').toString(), /<head>[\s\S]*map-page-pwa\.js\?v=map-icon-light[\s\S]*<\/head>/);
+  assert.match(read('maps/map/index.html').toString(), /<head>[\s\S]*map-page-pwa\.js\?v=map-icon-compact[\s\S]*<\/head>/);
 });
 
 test('the website launcher and legacy map examples keep their existing behavior', () => {
