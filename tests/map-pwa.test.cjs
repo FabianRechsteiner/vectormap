@@ -36,10 +36,10 @@ test('dedicated map origin links exactly one same-origin manifest and never regi
     const manifests = elements.filter(el => el.rel === 'manifest');
     assert.equal(manifests.length, 1);
     assert.equal(new URL(manifests[0].href, mapHost).href, mapHost + '/assets/pwa/map.webmanifest');
-    assert.equal(elements.find(el => el.rel === 'apple-touch-icon').href, '/assets/pwa/map-icon-180.png');
+    assert.equal(elements.find(el => el.rel === 'apple-touch-icon').href, '/assets/pwa/map-icon-180.png?v=2');
     assert.deepEqual(workers, []);
   }
-  assert.match(read('maps/map/index.html').toString(), /<head>[\s\S]*map-page-pwa\.js\?v=map-install[\s\S]*<\/head>/);
+  assert.match(read('maps/map/index.html').toString(), /<head>[\s\S]*map-page-pwa\.js\?v=map-icon-light[\s\S]*<\/head>/);
 });
 
 test('the website launcher and legacy map examples keep their existing behavior', () => {
@@ -59,7 +59,11 @@ test('manifest starts at the map root and provides correctly sized same-origin P
   assert.equal(new URL(m.start_url, manifestUrl).href, mapHost + '/');
   assert.equal(new URL(m.scope, manifestUrl).href, mapHost + '/');
   assert.equal(m.display, 'standalone');
-  assert.notEqual(m.name, JSON.parse(read('manifest.webmanifest')).name);
+  assert.equal(m.name, 'Vectormap');
+  assert.equal(m.short_name, 'Vectormap');
+  const websiteManifest = JSON.parse(read('manifest.webmanifest'));
+  const websiteUrl = new URL('/manifest.webmanifest', 'https://vectormap.ch');
+  assert.notEqual(new URL(m.id, manifestUrl).href, new URL(websiteManifest.id ?? websiteManifest.start_url, websiteUrl).href);
   assert.deepEqual(m.icons.map(i => [i.sizes, i.purpose]), [
     ['192x192', 'any'], ['512x512', 'any'], ['512x512', 'maskable']
   ]);

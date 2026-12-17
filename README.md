@@ -21,7 +21,7 @@ Die Website unterstuetzt eine schlanke Progressive-Web-App-Basis:
 
 ### Hauptkarte als App installieren
 
-Die Hauptkarte unter [map.vectormap.ch](https://map.vectormap.ch/) hat ein eigenes Installationsmanifest und erscheint als **Vectormap Karte**. Sie startet direkt auf dieser Domain, ohne die Website-App von `vectormap.ch` zu ersetzen. Die Karte benötigt weiterhin eine Internetverbindung.
+Die Hauptkarte unter [map.vectormap.ch](https://map.vectormap.ch/) hat ein eigenes Installationsmanifest und erscheint als **Vectormap** mit dem petrolfarbenen V auf weissem Grund. Sie startet direkt auf dieser Domain, ohne die Website-App von `vectormap.ch` zu ersetzen. Die Karte benötigt weiterhin eine Internetverbindung.
 
 - **Android:** Karte in Chrome öffnen, dann im Browsermenü **App installieren** bzw. **Zum Startbildschirm hinzufügen** wählen.
 - **iOS:** Karte in Safari öffnen, **Teilen → Zum Home-Bildschirm** wählen und, sofern angezeigt, **Als Web-App öffnen** eingeschaltet lassen.
