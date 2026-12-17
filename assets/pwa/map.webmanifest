@@ -1,0 +1,17 @@
+{
+  "id": "/vectormap-karte",
+  "name": "Vectormap Karte",
+  "short_name": "Vectormap Karte",
+  "description": "Interaktive Karte der Schweiz mit 2D- und 3D-Ansicht.",
+  "lang": "de-CH",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b111c",
+  "theme_color": "#0b111c",
+  "icons": [
+    { "src": "map-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "map-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "map-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

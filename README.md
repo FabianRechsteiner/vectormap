@@ -19,7 +19,17 @@ Die Website unterstuetzt eine schlanke Progressive-Web-App-Basis:
 - Lokale Kernseiten und lokale Assets werden gecacht
 - Externe Kartenressourcen (Tiles, Glyphs, Sprites, CDN-Dateien) werden bewusst nicht aggressiv offline gecacht
 
-### Karten als eigene App installieren
+### Hauptkarte als App installieren
+
+Die Hauptkarte unter [map.vectormap.ch](https://map.vectormap.ch/) hat ein eigenes Installationsmanifest und erscheint als **Vectormap Karte**. Sie startet direkt auf dieser Domain, ohne die Website-App von `vectormap.ch` zu ersetzen. Die Karte benötigt weiterhin eine Internetverbindung.
+
+- **Android:** Karte in Chrome öffnen, dann im Browsermenü **App installieren** bzw. **Zum Startbildschirm hinzufügen** wählen.
+- **iOS:** Karte in Safari öffnen, **Teilen → Zum Home-Bildschirm** wählen und, sofern angezeigt, **Als Web-App öffnen** eingeschaltet lassen.
+- **Desktop:** Karte in Chrome oder Edge öffnen und die Installationsfunktion des Browsers verwenden.
+
+Die Karten-Domain verlinkt `/assets/pwa/map.webmanifest` und registriert keinen Service Worker. Die Website-PWA und die Kartenbeispiele auf der Website behalten ihr bisheriges Verhalten. Prüfen: `node --test tests/map-pwa.test.cjs`.
+
+### Kartenbeispiele als eigene App installieren
 
 Jede Karte unter `maps/<name>/` kann als eigene Web-App installiert werden und startet wieder auf ihrer jeweiligen Karten-URL.
 

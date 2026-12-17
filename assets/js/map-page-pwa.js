@@ -1,4 +1,19 @@
 (function initMapPagePwa() {
+  // The dedicated map host serves this page directly at /. Give it its own
+  // manifest before the demo-page pathname check, and don't use the site worker.
+  if (window.location.hostname === "map.vectormap.ch") {
+    for (const [rel, href] of [
+      ["manifest", "/assets/pwa/map.webmanifest"],
+      ["apple-touch-icon", "/assets/pwa/map-icon-180.png"]
+    ]) {
+      const link = document.createElement("link");
+      link.rel = rel;
+      link.href = href;
+      document.head.appendChild(link);
+    }
+    return;
+  }
+
   const path = window.location.pathname;
   if (!path.includes("/maps/")) {
     return;
