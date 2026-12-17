@@ -41,6 +41,11 @@ body { background: #e7f2ee; }
 }
 .vm-building-info:not(.vm-building-placed) {visibility:hidden;}
 .vm-building-info[hidden] {display:none;}
+.vm-building-info header strong, .vm-building-info dl, .vm-building-stats, .vm-building-info p {
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+}
 .vm-building-info header {display:flex; align-items:center; justify-content:space-between; gap:.25rem; border-bottom:1px solid #e0ede7;}
 .vm-building-info :is(strong,dt,dd,p,a,.vm-building-stats span) {min-width:0; overflow-wrap:anywhere; text-align:left;}
 .vm-building-info header strong {font-size:.9rem; line-height:1.2; padding:.18rem 0;}

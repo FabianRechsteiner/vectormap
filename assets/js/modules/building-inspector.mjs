@@ -585,7 +585,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     queuePlace();
   }
   function touchStart(event) {
-    if (event.pointerType !== 'touch') return;
+    // The browser owns selection gestures inside the popup.
+    if (event.pointerType !== 'touch' || panel.contains(event.target)) return;
     touchPointers.add(event.pointerId);
     if (touchPointers.size > 1) { queuedFocus = undefined; cancelHold(); }
     if (event.target !== canvas || touchPointers.size !== 1 || !event.isPrimary ||
