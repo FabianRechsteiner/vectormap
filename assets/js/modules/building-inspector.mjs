@@ -102,8 +102,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   ray.firstHitOnly = false;
   const projected = new Vector3();
   let overlays = [], selection, pending, anchor, hoverFrame, hoverPoint, restoreId;
-  let lastPosition, roof, queuedFocus, focusCorrection, correctionFrame;
-  let focusSequence = 0;
+  let lastPosition, roof, queuedFocus;
   let hoverX, hoverY, lastHover = 0, layoutFrame, hoverHit, clickRetry;
   const touchPointers = new Set();
   let hold, recentTouch;
@@ -205,7 +204,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     tether.classList.toggle('vm-building-pin-visible',point.y < y || point.y > y+h || point.x < x || point.x > x+w);
   }
 
-  function focusBuilding(correcting = false) {
+  function focusBuilding() {
     const point = buildingScreenBounds(true);
     if (!point || !selection || typeof map.panBy !== 'function') return;
     const rect = container.getBoundingClientRect();
@@ -213,9 +212,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       Math.max(rect.height*(anchor.mobile ? .73 : .66), panel.offsetHeight+67));
     const offset = [point.x-rect.width/2,point.y-targetY];
     if (Math.hypot(...offset) < 4) return;
-    const token = ++focusSequence;
-    focusCorrection = correcting ? undefined : token;
-    map.panBy(offset,{duration:correcting ? 160 : 330},{vmBuildingFocus:true, token});
+    map.panBy(offset,{duration:330},{vmBuildingFocus:true});
   }
 
   function closePopup() {
@@ -226,18 +223,6 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       const offset = [point.centreX-rect.width/2,point.centreY-rect.height/2];
       if (Math.hypot(...offset) >= 4) map.panBy?.(offset,{duration:300},{vmBuildingFocus:true});
     }
-  }
-
-  function onFocusEnd(event) {
-    if (!focusCorrection || event?.token !== focusCorrection) return;
-    focusCorrection = false;
-    if (touchPointers.size) return;
-    const id = selection;
-    // moveend can precede the next render; use the updated Three camera.
-    correctionFrame = requestAnimationFrame(() => {
-      correctionFrame = undefined;
-      if (id && selection === id && !map.isMoving?.() && !touchPointers.size) focusBuilding(true);
-    });
   }
 
   const layout = new ResizeObserver(queuePlace);
@@ -272,9 +257,6 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     pending = undefined;
     selection = undefined;
     roof = queuedFocus = undefined;
-    if (correctionFrame) cancelAnimationFrame(correctionFrame);
-    correctionFrame = undefined;
-    focusCorrection = false;
     tether.classList.remove('vm-building-pin-visible');
     for (const {mesh,own} of overlays) { mesh.removeFromParent(); if (own) mesh.geometry.dispose(); }
     overlays = [];
@@ -294,8 +276,10 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   }
   function display(info, gwr, message) {
     const a = gwr?.building;
-    title.textContent = gwr?.address ?? '3D-Gebäude';
-    title.title = title.textContent;
+    title.replaceChildren();
+    const street = gwr?.address ?? '3D-Gebäude';
+    title.append(control('span', street + (gwr?.locality ? ',' : '')));
+    if (gwr?.locality) title.append(control('span',gwr.locality,'vm-building-locality'));
     body.replaceChildren();
     const buildingNo = typeof a?.gebnr === 'string' && !/^n\.[vn]\.$/i.test(a.gebnr.trim())
       ? a.gebnr.trim() : undefined;
@@ -320,8 +304,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const height = buildingHeight(info.GESAMTHOEHE);
     stat('Höhe',height === 'Nicht verfügbar' ? '–' : height);
     stat('Baujahr', Number(a?.gbauj) > 0 ? a.gbauj : undefined);
-    stat('Gesch.', Number(a?.gastw) > 0 ? a.gastw : undefined);
-    stat('Whg.',a?.ganzwhg);
+    stat('Geschosse', Number(a?.gastw) > 0 ? a.gastw : undefined);
+    stat('Wohnungen',a?.ganzwhg);
     body.append(stats);
     if (message) {
       const status = control('p', message);
@@ -466,10 +450,9 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       const record = results.find(r=>Number(r.attributes.doffadr) === 1 && idOf(r))
         ?? results.find(r=>idOf(r)) ?? results[0];
       const normalized = record ? {building:record.attributes,
-        address:valid(record.attributes.strname_deinr)
-          ? [record.attributes.strname_deinr,
-             [record.attributes.dplz4,record.attributes.dplzname].filter(valid).join(' ')].filter(Boolean).join(', ')
-          : undefined,
+        address:valid(record.attributes.strname_deinr) ? record.attributes.strname_deinr : undefined,
+        locality:valid(record.attributes.strname_deinr)
+          ? [record.attributes.dplz4,record.attributes.dplzname].filter(valid).join(' ') : undefined,
         featureId:idOf(record)} : null;
       if (selection !== found || controller.signal.aborted) return;
       if (cache.size >= 100) cache.delete(cache.keys().next().value);
@@ -592,12 +575,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     hold = undefined;
   }
   function onMoveStart(event) {
-    if (!event?.vmBuildingFocus) {
-      queuedFocus = undefined;
-      focusCorrection = false;
-      if (correctionFrame) cancelAnimationFrame(correctionFrame);
-      correctionFrame = undefined;
-    }
+    if (!event?.vmBuildingFocus) queuedFocus = undefined;
     cancelHold();
     cancelClickRetry();
     resetCursor();
@@ -662,7 +640,6 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   map.on('resize',onResize);
   map.on('click',click);
   map.on('render',followBuilding);
-  map.on('moveend',onFocusEnd);
   return {
     clear() { resetTouch(); clear(); resetCursor(); },
     restore(id) {
@@ -688,7 +665,6 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       clear(false);
       map.off('click',click);
       map.off('render',followBuilding);
-      map.off('moveend',onFocusEnd);
       resetCursor();
       canvas.removeEventListener('keydown',escape);
       canvas.removeEventListener('pointermove',hover);

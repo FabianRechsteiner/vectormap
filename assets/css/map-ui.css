@@ -42,19 +42,20 @@ body { background: #e7f2ee; }
 .vm-building-info:not(.vm-building-placed) {visibility:hidden;}
 .vm-building-info[hidden] {display:none;}
 .vm-building-info header {display:flex; align-items:center; justify-content:space-between; gap:.25rem; border-bottom:1px solid #e0ede7;}
-.vm-building-info :is(strong,dt,dd,p,a,.vm-building-stats span) {min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.vm-building-info header strong {font-size:.9rem;}
+.vm-building-info :is(strong,dt,dd,p,a,.vm-building-stats span) {min-width:0; overflow-wrap:anywhere; text-align:left;}
+.vm-building-info header strong {font-size:.9rem; line-height:1.2; padding:.18rem 0;}
+.vm-building-info header strong span {display:block;}
+.vm-building-locality {font-size:.78rem; font-weight:500; color:#3d655d;}
 .vm-building-info button {flex:none; width:1.8rem; height:1.8rem; border:0; border-radius:50%; background:transparent; color:#17332f; font-size:1.2rem; cursor:pointer;}
 .vm-building-info.vm-building-touch button {width:44px; height:44px; margin-right:-.36rem;}
 .vm-building-info button:hover,.vm-building-info button:focus-visible {background:#d6ece5;}
-.vm-building-info dl {display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:.06rem .3rem; margin:.28rem 0;}
+.vm-building-info dl {display:grid; grid-template-columns:minmax(0,4.15rem) minmax(0,1fr); gap:.14rem .42rem; margin:.28rem 0;}
 .vm-building-info dt {color:#3d655d;}
-.vm-building-info dd {margin:0; text-align:right; font-weight:650; font-variant-numeric:tabular-nums;}
-.vm-building-stats {display:flex; border-radius:.4rem; background:#e5f4ee; padding:.25rem .2rem; margin:.18rem 0;}
-.vm-building-stats span {flex:1; text-align:center; line-height:1.1;}
-.vm-building-stats span + span {border-left:1px solid #c9e2d8;}
-.vm-building-stats b,.vm-building-stats small {display:block; overflow:hidden; text-overflow:ellipsis;}
-.vm-building-stats small {font-size:.7rem; color:#3d655d; margin-top:.1rem;}
+.vm-building-info dd {margin:0; font-weight:650; font-variant-numeric:tabular-nums;}
+.vm-building-stats {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.15rem .45rem; border-radius:.4rem; background:#e5f4ee; padding:.3rem .4rem; margin:.18rem 0;}
+.vm-building-stats span {display:flex; flex-wrap:wrap; align-items:baseline; gap:.05rem .26rem; line-height:1.15;}
+.vm-building-stats small {order:-1; font-size:.72rem; color:#3d655d;}
+.vm-building-stats b {font-size:.8rem; font-variant-numeric:tabular-nums;}
 .vm-building-info p {margin:.2rem 0 0; font-size:.77rem;}
 .vm-building-details {display:block; color:#17695c; font-size:.78rem; font-weight:650; padding:.2rem 0 0;}
 .vm-building-roof-pin {position:absolute; inset:0; z-index:1; width:100%; height:100%; pointer-events:none; visibility:hidden;}
