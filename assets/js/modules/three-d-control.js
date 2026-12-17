@@ -428,7 +428,7 @@
       const current = ++this.revision;
       const map = this.map;
       try {
-        const [{ installBasemap3D, arrangePrisma3DLabels },{ heightTheme }] = await Promise.all([
+        const [{ installBasemap3D, arrangePrisma3DLabels, sources3D },{ heightTheme }] = await Promise.all([
           import(new URL('./basemap-3d.mjs?v=height-vertical', moduleUrl).href),
           import(new URL('./building-themes.mjs?v=height-vertical', moduleUrl).href)
         ]);
