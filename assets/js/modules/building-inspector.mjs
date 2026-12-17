@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector2 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector2, Vector3 } from 'three';
 
 const HEAT = {7400:'Kein Wärmeerzeuger',7410:'Wärmepumpe',7411:'Wärmepumpe',7420:'Thermische Solaranlage',7421:'Thermische Solaranlage',7430:'Heizkessel',7431:'Heizkessel',7432:'Heizkessel (nicht kondensierend)',7433:'Heizkessel (nicht kondensierend)',7434:'Heizkessel (kondensierend)',7435:'Heizkessel (kondensierend)',7436:'Ofen',7440:'Wärmekraftkopplung',7441:'Wärmekraftkopplung',7450:'Elektrospeicherheizung',7451:'Elektrospeicherheizung',7452:'Elektrodirektheizung',7460:'Wärmetauscher',7461:'Wärmetauscher',7499:'Anderer Wärmeerzeuger'};
 const ENERGY = {7501:'Luft',7510:'Erdwärme',7511:'Erdwärmesonde',7512:'Erdregister',7513:'Wasser',7520:'Gas',7530:'Heizöl',7540:'Holz',7541:'Stückholz',7542:'Pellets',7543:'Holzschnitzel',7550:'Abwärme',7560:'Strom',7570:'Solare Wärme',7580:'Fernwärme',7581:'Fernwärme (Hochtemperatur)',7582:'Fernwärme (Niedertemperatur)',7598:'Unbestimmt',7599:'Andere Energiequelle'};
@@ -54,7 +54,9 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   const meshIndex = new WeakMap(), hits = [];
   // Rank visible intersections ourselves: the renderer also tracks active but hidden tiles.
   ray.firstHitOnly = false;
+  const projected = new Vector3();
   let overlays = [], selection, pending, anchor, hoverFrame, hoverPoint, restoreId;
+  let lastPosition;
   let hoverX, hoverY, lastHover = 0, layoutFrame, hoverHit, clickRetry;
   const touchPointers = new Set();
   let hold, recentTouch;
@@ -63,11 +65,57 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     layoutFrame=requestAnimationFrame(() => { layoutFrame=undefined; placePanel(); });
   }
 
-  function placePanel() {
+  function buildingScreenBounds() {
+    const camera = getLayer()?.layer?.three?.getCamera();
+    if (!camera || !canvas.clientWidth || !canvas.clientHeight) return;
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const {mesh, corners} of overlays) {
+      for (const corner of corners) {
+        projected.copy(corner).applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        if (projected.z >= 0) continue;
+        projected.applyMatrix4(camera.projectionMatrix);
+        if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y) ||
+            !(projected.z >= -1 && projected.z <= 1)) continue;
+        left = Math.min(left, projected.x);
+        right = Math.max(right, projected.x);
+        top = Math.min(top, -projected.y);
+        bottom = Math.max(bottom, -projected.y);
+      }
+    }
+    if (left > 1 || right < -1 || top > 1 || bottom < -1) return;
+    const offsetX = canvas.offsetLeft, offsetY = canvas.offsetTop;
+    return {
+      x: offsetX + (Math.max(-1,left) + Math.min(1,right) + 2) * canvas.clientWidth / 4,
+      y: offsetY + Math.max(0,(top + 1) * canvas.clientHeight / 2),
+      bottom: offsetY + (bottom + 1) * canvas.clientHeight / 2
+    };
+  }
+
+  function followBuilding() {
     if (panel.hidden || !anchor) return;
+    const point = buildingScreenBounds();
+    if (!point) {
+      lastPosition = undefined;
+      panel.classList.remove('vm-building-placed');
+      return;
+    }
+    if (lastPosition && Math.abs(point.x-lastPosition.x) < 0.5 &&
+        Math.abs(point.y-lastPosition.y) < 0.5 && Math.abs(point.bottom-lastPosition.bottom) < 0.5) return;
+    placePanel(point);
+  }
+
+  function placePanel(point = buildingScreenBounds()) {
+    if (panel.hidden || !anchor || !point) {
+      panel.classList.remove('vm-building-placed');
+      lastPosition = undefined;
+      return;
+    }
+    lastPosition = point;
+    panel.classList.remove('vm-building-mobile');
     const rect = container.getBoundingClientRect();
-    panel.classList.toggle('vm-building-mobile',anchor.mobile);
-    if (anchor.mobile) {
+    const above = point.y - panel.offsetHeight - 10;
+    if (anchor.mobile && above < 10) {
+      panel.classList.add('vm-building-mobile');
       panel.style.removeProperty('left');
       panel.style.removeProperty('top');
       // Keep attribution, logos and other controls already at the foot of the map accessible.
@@ -93,9 +141,10 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       .map(el => el.getBoundingClientRect())
       .filter(r => r.width && r.height && r.right > rect.left && r.left < rect.right && r.bottom > rect.top && r.top < rect.bottom);
     const options = [
-      [anchor.x + gap, anchor.y - h - gap], [anchor.x - w - gap, anchor.y - h - gap],
-      [anchor.x + gap, anchor.y + gap], [anchor.x - w - gap, anchor.y + gap],
-      [anchor.x + gap, anchor.y - h / 2], [anchor.x - w - gap, anchor.y - h / 2],
+      [point.x - w/2, point.y - h - 10],
+      [point.x + gap, point.y - h - 10], [point.x - w - gap, point.y - h - 10],
+      [point.x + gap, point.y], [point.x - w - gap, point.y],
+      [point.x - w/2, point.bottom + 10],
       [rect.width / 2 - w / 2, rect.height - h - margin - 30],
       [rect.width / 2 - w / 2, margin + 42],
       [margin, rect.height - h - margin - 30]
@@ -103,8 +152,9 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     let best, low = Infinity;
     for (const [x,y] of options) {
       const px = clamp(x,rect.width - w), py = clamp(y,rect.height - h);
-      let score = Math.hypot(px-x,py-y) + 0.04*Math.hypot(px + w/2-anchor.x,py + h/2-anchor.y);
-      if (px - 4 < anchor.x && px+w+4 > anchor.x && py-4 < anchor.y && py+h+4 > anchor.y) score += 4000;
+      let score = Math.hypot(px-x,py-y) + 0.04*Math.hypot(px + w/2-point.x,py + h/2-point.y);
+      if (py+h > point.y-4) score += 130;
+      if (px - 4 < point.x && px+w+4 > point.x && py-4 < point.bottom && py+h+4 > point.y) score += 4000;
       for (const b of blocks) {
         const wx = Math.min(rect.left+px+w,b.right+5) - Math.max(rect.left+px,b.left-5);
         const hy = Math.min(rect.top+py+h,b.bottom+5) - Math.max(rect.top+py,b.top-5);
@@ -138,6 +188,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     for (const {mesh,own} of overlays) { mesh.removeFromParent(); if (own) mesh.geometry.dispose(); }
     overlays = [];
     panel.hidden = true;
+    lastPosition = undefined;
     panel.classList.remove('vm-building-placed');
     map.triggerRepaint();
   }
@@ -152,10 +203,21 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const a = gwr?.building;
     title.textContent = gwr?.address ?? '3D-Gebäude';
     body.replaceChildren();
+    const buildingNo = typeof a?.gebnr === 'string' && !/^n\.[vn]\.$/i.test(a.gebnr.trim())
+      ? a.gebnr.trim() : undefined;
+    // Zürich AV uses BFS municipality + optional surveying district + insurance number.
+    const bfs = Number(a?.ggdenr);
+    const gvz = a?.gdekt === 'ZH' && Number.isInteger(bfs) && bfs > 0 && bfs <= 999 &&
+      /^\d{3}(?:[A-Z]{2})?\d{5}$/.test(buildingNo ?? '') && buildingNo.slice(0,3) === String(bfs).padStart(3,'0');
+    const egrid = /^CH\d{12}$/.test(a?.egrid ?? '') ? a.egrid : undefined;
     list(body, [
       ['EGID', info.egid],
+      [gvz ? 'GVZ-Nr. (GWR)' : 'Amtliche Gebäudenummer', buildingNo],
       ['Gebäudehöhe (swisstopo)', buildingHeight(info.GESAMTHOEHE)],
+      ['Baujahr', Number(a?.gbauj) > 0 ? a.gbauj : undefined],
+      ['Geschosse', Number(a?.gastw) > 0 ? a.gastw : undefined],
       ['Wohnungen', a?.ganzwhg],
+      [egrid ? 'EGRID' : 'Liegenschaftsnummer', egrid ?? a?.lparz],
       ['Heizung', a && heating(a,1)]
     ]);
     if (message) {
@@ -242,7 +304,13 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       overlay.frustumCulled = false;
       mesh.add(overlay);
       overlay.updateWorldMatrix(true,false);
-      overlays.push({mesh:overlay,own:!all});
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const {min,max} = geometry.boundingBox;
+      const corners = [];
+      for (const x of [min.x,max.x]) for (const y of [min.y,max.y]) for (const z of [min.z,max.z]) {
+        corners.push(new Vector3(x,y,z));
+      }
+      overlays.push({mesh:overlay,own:!all,corners});
     }
     map.triggerRepaint();
   }
@@ -273,7 +341,10 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       const record = results.find(r=>Number(r.attributes.doffadr) === 1 && idOf(r))
         ?? results.find(r=>idOf(r)) ?? results[0];
       const normalized = record ? {building:record.attributes,
-        address:valid(record.attributes.strname_deinr) ? record.attributes.strname_deinr : undefined,
+        address:valid(record.attributes.strname_deinr)
+          ? [record.attributes.strname_deinr,
+             [record.attributes.dplz4,record.attributes.dplzname].filter(valid).join(' ')].filter(Boolean).join(', ')
+          : undefined,
         featureId:idOf(record)} : null;
       if (selection !== found || controller.signal.aborted) return;
       if (cache.size >= 100) cache.delete(cache.keys().next().value);
@@ -322,15 +393,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const batch = ids.findIndex(id => normalize(id) === (byGml ? restoreId : restoreId.toLowerCase()));
     if (batch < 0 || !indexTile(root).has(batch)) return;
     const found = readFeature(root,batch);
-    const lng = Number(found.info.Longitude), lat = Number(found.info.Latitude);
-    const point = valid(found.info.Longitude) && valid(found.info.Latitude) &&
-      Math.abs(lng) <= 180 && Math.abs(lat) <= 90 ? map.project?.([lng,lat]) : null;
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    anchor = {
-      x: Number.isFinite(point?.x) ? Math.max(0,Math.min(width,point.x)) : width / 2,
-      y: Number.isFinite(point?.y) ? Math.max(0,Math.min(height,point.y)) : height / 2,
-      mobile: Boolean(window.matchMedia?.('(pointer: coarse)').matches)
-    };
+    anchor = {mobile: anchor?.mobile ?? Boolean(window.matchMedia?.('(pointer: coarse)').matches)};
     void open(found,true);
   }
   function restoreFromVisible() {
@@ -368,7 +431,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const result = cached ? hoverHit : pick(point,true);
     const found = result && identify(result.hit,result.root);
     if (!found) return false;
-    anchor = {x:point.x,y:point.y,mobile};
+    anchor = {mobile};
     if (selection?.root === found.root && selection.batch === found.batch) {
       queuePlace();
       map.triggerRepaint();
@@ -446,7 +509,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
         (!event.pointerType && recentTouch && performance.now() - recentTouch.at < 700 &&
          Math.hypot(event.clientX - recentTouch.x,event.clientY - recentTouch.y) < 24)) event.preventDefault();
   }
-  const escape = event => { if (event.key === 'Escape' && selection) clear(); };
+  const escape = event => { if (event.key === 'Escape' && (selection || restoreId)) clear(); };
   closeButton.addEventListener('click',() => clear());
   panel.addEventListener('keydown',escape);
   canvas.addEventListener('keydown',escape);
@@ -461,6 +524,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   map.on('movestart',onMoveStart);
   map.on('resize',onResize);
   map.on('click',click);
+  map.on('render',followBuilding);
   return {
     clear() { resetTouch(); clear(); resetCursor(); },
     restore(id) {
@@ -476,6 +540,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     },
     hideRoot(root) {
       if (selection?.root === root) {
+        restoreId ??= featureId(selection.info);
         if (restoreId) { clear(false); restoreFromVisible(); }
         else clear();
       }
@@ -484,6 +549,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     destroy() {
       clear(false);
       map.off('click',click);
+      map.off('render',followBuilding);
       resetCursor();
       canvas.removeEventListener('keydown',escape);
       canvas.removeEventListener('pointermove',hover);
