@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector2, Vector3 } from 'three';
+import { batchAttribute, batchId, heightMetres } from './building-themes.mjs?v=height-range';
 
 const HEAT = {7400:'Kein Wärmeerzeuger',7410:'Wärmepumpe',7411:'Wärmepumpe',7420:'Thermische Solaranlage',7421:'Thermische Solaranlage',7430:'Heizkessel',7431:'Heizkessel',7432:'Heizkessel (nicht kondensierend)',7433:'Heizkessel (nicht kondensierend)',7434:'Heizkessel (kondensierend)',7435:'Heizkessel (kondensierend)',7436:'Ofen',7440:'Wärmekraftkopplung',7441:'Wärmekraftkopplung',7450:'Elektrospeicherheizung',7451:'Elektrospeicherheizung',7452:'Elektrodirektheizung',7460:'Wärmetauscher',7461:'Wärmetauscher',7499:'Anderer Wärmeerzeuger'};
 const ENERGY = {7501:'Luft',7510:'Erdwärme',7511:'Erdwärmesonde',7512:'Erdregister',7513:'Wasser',7520:'Gas',7530:'Heizöl',7540:'Holz',7541:'Stückholz',7542:'Pellets',7543:'Holzschnitzel',7550:'Abwärme',7560:'Strom',7570:'Solare Wärme',7580:'Fernwärme',7581:'Fernwärme (Hochtemperatur)',7582:'Fernwärme (Niedertemperatur)',7598:'Unbestimmt',7599:'Andere Energiequelle'};
@@ -13,19 +14,11 @@ const control = (tag, text, className) => {
   if (className) el.className = className;
   return el;
 };
-const batchAttribute = mesh => mesh.geometry?.getAttribute('_batchid') ?? mesh.geometry?.getAttribute('_BATCHID');
-// Draco quantizes some float-encoded feature IDs (e.g. 7.997802 → 8).
-// Snap only near integers, and still require all three face vertices to agree.
-function batchId(attr, vertex) {
-  if (!attr) return undefined;
-  const value = attr.getX(vertex), id = Math.round(value);
-  return Number.isSafeInteger(id) && id >= 0 && Math.abs(id - value) <= 0.05 ? id : undefined;
-}
 const valid = value => value != null && String(value).trim() !== '' && String(value).trim() !== '-';
 const heightFormat = new Intl.NumberFormat('de-CH', {maximumFractionDigits:2});
 function buildingHeight(value) {
-  const metres = typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value.trim()) ? Number(value) : value;
-  return Number.isFinite(metres) && metres > 0 ? heightFormat.format(metres) + ' m' : 'Nicht verfügbar';
+  const metres = heightMetres(value);
+  return metres == null ? 'Nicht verfügbar' : heightFormat.format(metres) + ' m';
 }
 const label = (table, code) => valid(code) ? table[code] ?? 'Code ' + code : undefined;
 const heating = (a, suffix) => [label(HEAT,a['gwaerzh'+suffix]),
@@ -365,6 +358,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const attr = batchAttribute(hit.object);
     const batch = batchId(attr,hit.face.a);
     if (batch === undefined || batch !== batchId(attr,hit.face.b) || batch !== batchId(attr,hit.face.c)) return null;
+    const theme = getLayer()?.theme;
+    if (theme && !theme.allows(root,batch)) return null;
     if (!metadata) return true;
     return readFeature(root,batch);
   }
@@ -507,7 +502,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       for (const hit of hits) {
         if (hit.object.userData.vmSelection || (nearest && nearest.distance <= hit.distance)) continue;
         const candidate = rootOf(hit.object,roots);
-        if (candidate) { nearest=hit; root=candidate; }
+        if (candidate && (!entry.theme?.isActive() || identify(hit,candidate,false))) { nearest=hit; root=candidate; }
       }
       return nearest ? {hit:nearest,root} : null;
     };
@@ -533,6 +528,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     const normalize = byGml ? gmlId : uuid;
     const batch = ids.findIndex(id => normalize(id) === (byGml ? restoreId : restoreId.toLowerCase()));
     if (batch < 0 || !indexTile(root).has(batch)) return;
+    if (getLayer()?.theme && !getLayer().theme.allows(root,batch)) return;
     const found = readFeature(root,batch);
     anchor = {mobile: anchor?.mobile ?? Boolean(window.matchMedia?.('(pointer: coarse)').matches)};
     void open(found,true);
@@ -682,6 +678,11 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       clear(false);
       restoreId = id;
       restoreFromVisible();
+    },
+    themeChanged() {
+      resetCursor();
+      if (selection && !getLayer()?.theme?.allows(selection.root,selection.batch)) clear();
+      else if (!selection) restoreFromVisible();
     },
     showRoot(root) {
       hoverHit=undefined; hoverX=hoverY=undefined;

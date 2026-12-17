@@ -26,6 +26,10 @@
       if (control && state) control.restore(state, automatic);
     }
   };
+  // Centre next to the 3D button, then clamp between the map's usable edges.
+  function panelOffset(anchorTop, anchorHeight, height, top, bottom) {
+    return Math.max(top, Math.min(anchorTop + (anchorHeight - height) / 2, bottom - height)) - anchorTop;
+  }
   const notifyChange = () => window.dispatchEvent(new CustomEvent('vectormap:3d-change'));
 
   const moduleUrl = document.currentScript.src;
@@ -41,7 +45,7 @@
     'https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js',
     'https://cdn.jsdelivr.net/npm/geotiff@3.0.5/dist-browser/geotiff.js'
   ];
-  let rendererPromise;
+  let rendererPromise, themeControlSequence = 0;
   const loadRenderer = () => {
     if (!rendererPromise) {
       rendererPromise = Promise.all(dependencies.map(baseMap.loadScript))
@@ -61,6 +65,7 @@
       controlsByMap.set(map,this);
       this.layers = { buildings: true, vegetation: true };
       this.enabled = false;
+      this.buildingTheme = { id:'standard', classes:[], minimum:null, maximum:null };
       this.selectedBuilding = null;
       this.revision = 0;
       this.events = new AbortController();
@@ -69,6 +74,7 @@
       this.container = document.createElement('div');
       this.container.className = 'maplibregl-ctrl vectormap-3d-control';
       if (this.homePreview) this.container.style.display = 'none';
+      const themeErrorId = 'vm-height-error-' + ++themeControlSequence;
       this.container.innerHTML = `
         <div class="maplibregl-ctrl-group">
           <button type="button" class="maplibregl-ctrl-icon vm-3d-toggle" aria-label="3D-Modus" title="3D-Modus" aria-pressed="false">
@@ -80,8 +86,33 @@
         </div>
         <section id="vm-3d-settings" class="vm-3d-settings" aria-label="3D-Optionen" hidden>
           <strong>3D-Darstellung</strong>
-          <label><input type="checkbox" data-tileset="buildings" checked> Gebäude</label>
-          <label><input type="checkbox" data-tileset="vegetation" checked> Bäume</label>
+          <div class="vm-3d-layer-switches">
+            <label><input type="checkbox" data-tileset="buildings" checked> Gebäude</label>
+            <label><input type="checkbox" data-tileset="vegetation" checked> Bäume</label>
+          </div>
+          <div class="vm-building-theme" hidden>
+            <label class="vm-theme-mode">Gebäudestil <select aria-label="Gebäudestil"><option value="standard">Standard</option></select></label>
+            <div class="vm-theme-filter" hidden>
+              <div class="vm-height-compare">
+                <div class="vm-height-range" role="group" aria-label="Höhenbereich in Metern">
+                  <label class="vm-height-end"><input type="text" inputmode="decimal" data-limit-value="maximum" aria-label="Maximale Höhe in Metern, inklusive" aria-describedby="${themeErrorId}" placeholder="∞"><span aria-hidden="true">m</span></label>
+                  <div class="vm-height-rail">
+                    <input type="range" data-limit-slider="maximum" min="1" max="101" value="101" aria-orientation="vertical" aria-label="Maximale Höhe in Metern, inklusive">
+                    <input type="range" data-limit-slider="minimum" min="0" max="100" value="0" aria-orientation="vertical" aria-label="Minimale Höhe in Metern, exklusiv">
+                    <div class="vm-height-stem" aria-hidden="true">
+                      <span class="vm-height-band"></span>
+                      <span class="vm-height-thumb" data-limit-thumb="maximum"></span>
+                      <span class="vm-height-thumb" data-limit-thumb="minimum"></span>
+                    </div>
+                  </div>
+                  <label class="vm-height-end"><input type="text" inputmode="decimal" data-limit-value="minimum" aria-label="Minimale Höhe in Metern, exklusiv" aria-describedby="${themeErrorId}" placeholder="0"><span aria-hidden="true">m</span></label>
+                </div>
+                <div class="vm-theme-classes" role="group" aria-label="Sichtbare Höhenklassen in Metern"></div>
+              </div>
+              <small class="vm-height-error" id="${themeErrorId}" role="status" hidden></small>
+              <button type="button" class="vm-height-reset" aria-label="Filter zurücksetzen" title="Filter zurücksetzen">Zurücksetzen</button>
+            </div>
+          </div>
           <small class="vm-3d-status" aria-live="polite"></small>
         </section>`;
 
@@ -99,7 +130,7 @@
         if (event.pointerType === 'mouse' && this.enabled) this.setPanel(true);
       });
       listen(this.container, 'pointerleave', event => {
-        if (event.pointerType === 'mouse' && !this.panel.contains(document.activeElement) && document.activeElement !== this.options) this.setPanel(false);
+        if (event.pointerType === 'mouse' && !this.draggingHeight && !this.panel.contains(document.activeElement) && document.activeElement !== this.options) this.setPanel(false);
       });
       listen(this.container, 'focusout', event => {
         if (!this.container.contains(event.relatedTarget) && !this.container.matches(':hover')) this.setPanel(false);
@@ -119,10 +150,24 @@
         if (!Object.hasOwn(this.layers, key)) return;
         this.layers[key] = event.target.checked;
         this.engine?.setEnabled(key, this.layers[key]);
-        if (key === 'buildings' && !this.layers[key]) this.selectedBuilding = null;
+        if (key === 'buildings') {
+          if (!this.layers[key]) this.selectedBuilding = null;
+          this.themePanel.hidden = !this.layers[key];
+        }
         notifyChange();
       });
 
+      this.setupTheme(listen);
+      const reposition = () => this.positionPanel();
+      this.panelObserver = new ResizeObserver(reposition);
+      this.panelObserver.observe(this.panel);
+      this.panelObserver.observe(map.getContainer());
+      for (const el of map.getContainer().querySelectorAll('.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right')) this.panelObserver.observe(el);
+      listen(window, 'resize', reposition);
+      if (window.visualViewport) {
+        listen(window.visualViewport, 'resize', reposition);
+        listen(window.visualViewport, 'scroll', reposition);
+      }
       this.onStyle = () => {
         if (!this.enabled) return;
         this.engine?.dispose();
@@ -148,6 +193,165 @@
       return this.container;
     }
 
+    setupTheme(listen) {
+      this.themePanel = this.panel.querySelector('.vm-building-theme');
+      this.themeSelect = this.themePanel.querySelector('select');
+      this.themeFilter = this.themePanel.querySelector('.vm-theme-filter');
+      this.themeClasses = this.themePanel.querySelector('.vm-theme-classes');
+      this.heightRange = this.themePanel.querySelector('.vm-height-range');
+      const apply = () => this.engine?.setBuildingTheme(this.buildingTheme);
+      listen(this.themeSelect,'change',() => {
+        this.buildingTheme.id = this.themeSelect.value;
+        this.themeFilter.hidden = this.buildingTheme.id === 'standard';
+        apply();
+      });
+      listen(this.themeClasses,'change',event => {
+        const n = Number(event.target.dataset.index);
+        if (!Number.isInteger(n)) return;
+        this.buildingTheme.classes[n] = event.target.checked;
+        apply();
+      });
+      const fields = ['minimum','maximum'];
+      const controls = Object.fromEntries(fields.map(key => [key,{
+        exact:this.heightRange.querySelector('[data-limit-value="' + key + '"]'),
+        slider:this.heightRange.querySelector('[data-limit-slider="' + key + '"]')
+      }]));
+      const error = this.themePanel.querySelector('.vm-height-error');
+      const rail = this.heightRange.querySelector('.vm-height-rail');
+      const stem = rail.querySelector('.vm-height-stem');
+      let limit = 100, drag;
+      const openValue = key => key === 'minimum' ? 0 : limit + 1;
+      const valueFor = key => this.buildingTheme[key] ?? openValue(key);
+      const allowed = key => {
+        const {minimum,maximum} = this.buildingTheme;
+        return key === 'minimum'
+          ? [0, maximum == null ? limit : Math.max(0,Math.ceil(maximum) - 1)]
+          : [minimum == null ? 1 : Math.max(1,Math.floor(minimum) + 1),limit + 1];
+      };
+      const refresh = (keepExact = null) => {
+        for (const key of fields) {
+          const {exact,slider} = controls[key], value = this.buildingTheme[key];
+          if (keepExact !== key) exact.value = value == null ? '' : String(value);
+          const [min,max] = allowed(key);
+          slider.min = String(Math.min(min,valueFor(key)));
+          slider.max = String(Math.max(max,valueFor(key)));
+          slider.value = valueFor(key);
+          slider.setAttribute('aria-valuetext',value == null ? 'Keine Grenze' : value + ' m');
+          exact.setAttribute('aria-invalid','false');
+          rail.style.setProperty('--vm-' + key,100 * (1 - valueFor(key) / (limit + 1)) + '%');
+        }
+        const near = Math.abs(valueFor('maximum')-valueFor('minimum'))/(limit+1) < 0.21;
+        rail.style.setProperty('--vm-thumb-shift',near ? '5px' : '0px');
+        error.hidden = true;
+      };
+      const setFromSlider = (key,value) => {
+        const [min,max] = allowed(key);
+        const clamped = Math.max(min,Math.min(max,value));
+        const next = clamped === openValue(key) ? null : clamped;
+        if (next === this.buildingTheme[key]) return;
+        this.buildingTheme[key] = next;
+        refresh();
+        apply();
+      };
+      const valueAt = y => {
+        const box = stem.getBoundingClientRect();
+        return Math.round(Math.max(0,Math.min(1,(box.bottom - y) / Math.max(box.height,1))) * (limit + 1));
+      };
+      const nearest = value => Math.abs(valueFor('maximum')-value) < Math.abs(valueFor('minimum')-value) ? 'maximum' : 'minimum';
+      listen(rail,'pointerdown',event => {
+        if (drag || event.button !== 0) return;
+        const value = valueAt(event.clientY);
+        const hit = event.target.closest?.('[data-limit-thumb]')?.dataset.limitThumb;
+        const key = hit || nearest(value);
+        const bounds = stem.getBoundingClientRect();
+        const centre = bounds.bottom - valueFor(key)/(limit+1)*bounds.height;
+        drag = {key,id:event.pointerId,offset:hit ? event.clientY - centre : 0};
+        this.draggingHeight = true;
+        event.preventDefault();
+        event.stopPropagation();
+        controls[key].slider.focus({preventScroll:true});
+        rail.setPointerCapture(event.pointerId);
+        if (!hit) setFromSlider(key,value);
+      });
+      listen(rail,'pointermove',event => {
+        if (drag?.id !== event.pointerId) return;
+        event.stopPropagation();
+        setFromSlider(drag.key,valueAt(event.clientY - drag.offset));
+      });
+      const finish = event => {
+        if (drag?.id !== event.pointerId) return;
+        event.stopPropagation();
+        drag = undefined;
+        this.draggingHeight = false;
+      };
+      listen(rail,'pointerup',finish);
+      listen(rail,'pointercancel',finish);
+      listen(rail,'lostpointercapture',finish);
+      for (const key of fields) {
+        const {exact,slider} = controls[key];
+        const other = key === 'minimum' ? 'maximum' : 'minimum';
+        listen(slider,'input',() => setFromSlider(key,Number(slider.value)));
+        listen(exact,'input',() => {
+          const value = exact.value.trim().replace(',','.');
+          const n = /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) ? Number(value) : NaN;
+          const bound = this.buildingTheme[other];
+          const valid = value === '' || (Number.isFinite(n) && n >= 0 && n <= 9999 &&
+            (bound == null || (key === 'minimum' ? n < bound : n > bound)));
+          exact.setAttribute('aria-invalid',String(!valid));
+          error.textContent = 'Die Obergrenze muss über der Untergrenze liegen (0–9999 m).';
+          error.hidden = valid;
+          if (!valid) return;
+          this.buildingTheme[key] = value === '' ? null : n;
+          limit = Math.max(100,Math.ceil((Math.max(this.buildingTheme.minimum ?? 0,this.buildingTheme.maximum ?? 0)+1)/25)*25);
+          refresh(key);
+          apply();
+        });
+      }
+      listen(this.themePanel.querySelector('.vm-height-reset'),'click',() => {
+        this.buildingTheme.classes = [];
+        this.buildingTheme.minimum = this.buildingTheme.maximum = null;
+        limit = 100;
+        for (const input of this.themeClasses.querySelectorAll('input')) input.checked = true;
+        refresh();
+        apply();
+      });
+      refresh();
+    }
+
+    enableTheme(theme) {
+      if (!this.themeSelect.querySelector('option[value="' + theme.id + '"]')) {
+        this.themeSelect.add(new Option(theme.label,theme.id));
+        // Highest floor first in visual and keyboard order; keep the original class IDs.
+        const floors = theme.classes.map((item,i) => ({item,i})).reverse();
+        floors.push({item:theme.unknown,i:theme.classes.length});
+        floors.forEach(({item,i}) => {
+          const label = document.createElement('label');
+          const unknown = item === theme.unknown;
+          label.className = unknown ? 'vm-theme-unknown' : 'vm-highrise-floor';
+          label.title = item.label;
+          const input = document.createElement('input');
+          input.type = 'checkbox'; input.dataset.index = String(i);
+          input.checked = this.buildingTheme.classes[i] !== false;
+          input.setAttribute('aria-label',item.label);
+          const swatch = document.createElement('span');
+          swatch.className = 'vm-theme-swatch';
+          swatch.style.setProperty('--vm-class-color', item.color);
+          swatch.setAttribute('aria-hidden','true');
+          if (unknown) {
+            label.append(input,swatch,document.createTextNode(item.label));
+          } else {
+            const caption = document.createElement('span');
+            caption.className = 'vm-floor-caption';
+            caption.textContent = item.label;
+            caption.setAttribute('aria-hidden','true');
+            label.append(input,swatch,caption);
+          }
+          this.themeClasses.append(label);
+        });
+      }
+      this.themePanel.hidden = !this.layers.buildings;
+    }
+
     restore(state, automatic) {
       this.selectedBuilding = state.buildings === false ? null : state.building ?? null;
       for (const input of this.panel.querySelectorAll('[data-tileset]')) {
@@ -155,6 +359,7 @@
         this.layers[key] = input.checked = state[key] !== false;
         this.engine?.setEnabled(key,this.layers[key]);
       }
+      this.themePanel.hidden = !this.layers.buildings || this.themeSelect.options.length < 2;
       // The link already contains the requested camera; activation must not change it.
       if (!this.enabled) this.setEnabled(true, false, automatic);
       else {
@@ -167,6 +372,27 @@
       this.panel.hidden = !open;
       this.options.setAttribute('aria-expanded', String(open));
       this.updateStatus();
+      if (open) this.positionPanel();
+    }
+
+    positionPanel() {
+      if (this.panel.hidden || !this.container.isConnected) return;
+      const map = this.map.getContainer(), bounds = map.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const top = Math.max(bounds.top,viewport?.offsetTop ?? 0) + 8;
+      let bottom = Math.min(bounds.bottom,(viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight)) - 8;
+      const panelBounds = this.panel.getBoundingClientRect();
+      // Desktop panels don't need to avoid the basemap picker on the opposite side.
+      const footers = map.querySelectorAll('.maplibregl-ctrl-bottom-left > *, .maplibregl-ctrl-bottom-right > *, .vtb-basemap-control');
+      for (const el of footers) {
+        const rect = el.getBoundingClientRect();
+        if (rect.height && rect.top > top && rect.right > panelBounds.left && rect.left < panelBounds.right)
+          bottom = Math.min(bottom,rect.top - 8);
+      }
+      this.panel.style.setProperty('--vm-3d-panel-limit', Math.max(0,bottom - top) + 'px');
+      const anchor = this.container.getBoundingClientRect();
+      const height = this.panel.getBoundingClientRect().height;
+      this.panel.style.setProperty('--vm-3d-panel-top',panelOffset(anchor.top,anchor.height,height,top,bottom) + 'px');
     }
 
     updateStatus() {
@@ -202,8 +428,12 @@
       const current = ++this.revision;
       const map = this.map;
       try {
-        const { installBasemap3D, arrangePrisma3DLabels, sources3D } = await import(new URL('./basemap-3d.mjs', moduleUrl).href);
+        const [{ installBasemap3D, arrangePrisma3DLabels, sources3D },{ heightTheme }] = await Promise.all([
+          import(new URL('./basemap-3d.mjs?v=height-vertical', moduleUrl).href),
+          import(new URL('./building-themes.mjs?v=height-vertical', moduleUrl).href)
+        ]);
         if (current !== this.revision || !this.enabled) return;
+        this.enableTheme(heightTheme);
         const style = map.getStyle();
         const layers = style.layers;
         const isPrisma = style.metadata?.["vectormap:style"] === "prisma";
@@ -233,6 +463,7 @@
           beforeLayer: this.prismaLabels?.beforeLayer,
           terrainSource,
           initialBuilding: this.selectedBuilding,
+          buildingTheme: this.buildingTheme,
           onBuildingSelection: id => {
             if (this.selectedBuilding !== id) {
               this.selectedBuilding = id;
@@ -282,6 +513,7 @@
       controlsByMap.delete(this.map);
       this.enabled = false;
       this.events.abort();
+      this.panelObserver?.disconnect();
       this.modeObserver?.disconnect();
       this.map.off('style.load', this.onStyle);
       this.map.off('moveend', this.onMove);
