@@ -312,7 +312,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     heightHelp.append(
       document.createTextNode('Vectormap übernimmt die Höhe direkt aus den 3D Tiles von '),
       source,
-      document.createTextNode(' (Attribut GESAMTHOEHE) und berechnet sie nicht selbst. Der Wert ist der Höhenunterschied zwischen Geländebezugspunkt und höchstem Punkt des modellierten Dachs. Für Baurecht und Brandschutz ist dieser Modellwert nicht massgebend.')
+      document.createTextNode(' (Attribut GESAMTHOEHE) und berechnet sie nicht selbst. Der Wert ist der Höhenunterschied zwischen Geländebezugspunkt und höchstem Punkt des modellierten Dachs.')
     );
     const heightButton = control('button','ⓘ','vm-building-height-info');
     heightButton.type = 'button';
