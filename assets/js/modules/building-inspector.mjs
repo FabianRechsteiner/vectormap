@@ -5,6 +5,8 @@ const ENERGY = {7501:'Luft',7510:'Erdwärme',7511:'Erdwärmesonde',7512:'Erdregi
 const GWR = 'https://api3.geo.admin.ch/rest/services/ech/MapServer/';
 const GWR_LAYER = 'ch.bfs.gebaeude_wohnungs_register';
 const HOLD_MS = 480, HOLD_SLOP = 10;
+const HEIGHT_SOURCE = 'https://www.swisstopo.admin.ch/de/landschaftmodell-swissbuildings3d-3-0-beta';
+let heightHelpSequence = 0;
 const control = (tag, text, className) => {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
@@ -103,6 +105,8 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
   const projected = new Vector3();
   let overlays = [], selection, pending, anchor, hoverFrame, hoverPoint, restoreId;
   let lastPosition, roof, queuedFocus;
+  let heightHelpOpen = false;
+  const heightHelpId = 'vm-building-height-help-' + ++heightHelpSequence;
   let hoverX, hoverY, lastHover = 0, layoutFrame, hoverHit, clickRetry;
   const touchPointers = new Set();
   let hold, recentTouch;
@@ -257,6 +261,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     pending = undefined;
     selection = undefined;
     roof = queuedFocus = undefined;
+    heightHelpOpen = false;
     tether.classList.remove('vm-building-pin-visible');
     for (const {mesh,own} of overlays) { mesh.removeFromParent(); if (own) mesh.geometry.dispose(); }
     overlays = [];
@@ -295,18 +300,43 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
       ['Heizung', a && ([7580,7581,7582].includes(Number(a.genh1)) ? 'Fernwärme' : heating(a,1))]
     ]);
     const stats = control('div','','vm-building-stats');
-    function stat(label,value) {
+    const heightHelp = control('p', '', 'vm-building-height-help');
+    heightHelp.id = heightHelpId;
+    heightHelp.hidden = !heightHelpOpen;
+    const source = control('a','swisstopo: swissBUILDINGS³D');
+    source.href = HEIGHT_SOURCE;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    heightHelp.append(
+      document.createTextNode('Vectormap übernimmt die Höhe direkt aus den 3D Tiles von '),
+      source,
+      document.createTextNode(' (Attribut GESAMTHOEHE) und berechnet sie nicht selbst. Der Wert ist der Höhenunterschied zwischen Geländebezugspunkt und höchstem Punkt des modellierten Dachs. Für Baurecht und Brandschutz ist dieser Modellwert nicht massgebend.')
+    );
+    const heightButton = control('button','ⓘ','vm-building-height-info');
+    heightButton.type = 'button';
+    heightButton.setAttribute('aria-label','Quelle und Bedeutung der Gebäudehöhe');
+    heightButton.setAttribute('aria-controls',heightHelpId);
+    heightButton.setAttribute('aria-expanded',String(heightHelpOpen));
+    heightButton.addEventListener('click', () => {
+      heightHelpOpen = !heightHelpOpen;
+      heightHelp.hidden = !heightHelpOpen;
+      heightButton.setAttribute('aria-expanded',String(heightHelpOpen));
+      queuePlace();
+    });
+    function stat(label,value,button) {
       if (!valid(value)) return;
       const item = control('span');
-      item.append(control('b',String(value)),control('small',label));
+      item.append(control('small',label));
+      if (button) item.append(button);
+      item.append(control('b',String(value)));
       stats.append(item);
     }
     const height = buildingHeight(info.GESAMTHOEHE);
-    stat('Höhe',height === 'Nicht verfügbar' ? '–' : height);
+    stat('Höhe',height === 'Nicht verfügbar' ? '–' : height,heightButton);
     stat('Baujahr', Number(a?.gbauj) > 0 ? a.gbauj : undefined);
     stat('Geschosse', Number(a?.gastw) > 0 ? a.gastw : undefined);
     stat('Wohnungen',a?.ganzwhg);
-    body.append(stats);
+    body.append(stats,heightHelp);
     if (message) {
       const status = control('p', message);
       status.setAttribute('role','status');
