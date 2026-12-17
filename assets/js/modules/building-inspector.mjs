@@ -20,6 +20,11 @@ function batchId(attr, vertex) {
   return Number.isSafeInteger(id) && id >= 0 && Math.abs(id - value) <= 0.05 ? id : undefined;
 }
 const valid = value => value != null && String(value).trim() !== '' && String(value).trim() !== '-';
+const heightFormat = new Intl.NumberFormat('de-CH', {maximumFractionDigits:2});
+function buildingHeight(value) {
+  const metres = typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value.trim()) ? Number(value) : value;
+  return Number.isFinite(metres) && metres > 0 ? heightFormat.format(metres) + ' m' : 'Nicht verfügbar';
+}
 const label = (table, code) => valid(code) ? table[code] ?? 'Code ' + code : undefined;
 const heating = (a, suffix) => [label(HEAT,a['gwaerzh'+suffix]),
   Number(a['genh'+suffix]) === 7500 ? undefined : label(ENERGY,a['genh'+suffix])].filter(Boolean).join(' · ');
@@ -149,6 +154,7 @@ export function inspectBuildings(map, getLayer, onSelection = () => {}) {
     body.replaceChildren();
     list(body, [
       ['EGID', info.egid],
+      ['Gebäudehöhe (swisstopo)', buildingHeight(info.GESAMTHOEHE)],
       ['Wohnungen', a?.ganzwhg],
       ['Heizung', a && heating(a,1)]
     ]);
