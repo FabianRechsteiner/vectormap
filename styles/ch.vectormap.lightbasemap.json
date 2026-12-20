@@ -450,7 +450,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": [
         "any",
         ["==", "Art", "geschlossener_Wald"],
@@ -469,7 +469,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Gartenanlage"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -483,7 +483,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": [
         "any",
         ["==", "Art", "Acker_Wiese_Weide"],
@@ -504,7 +504,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": [
         "any",
         ["==", "Art", "Hoch_Flachmoor"],
@@ -522,7 +522,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Abbau_Deponie"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -536,7 +536,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Geroell_Sand"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -550,7 +550,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Gletscher_Firn"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -564,7 +564,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": [
         "any",
         ["==", "Art", "Fels"],
@@ -582,7 +582,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": [
         "any",
         ["==", "Art", "Gewaesser_fliessendes"],
@@ -600,7 +600,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Wasserbecken"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -615,7 +615,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Flugplatz"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -629,7 +629,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Bahn"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -643,7 +643,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Strasse_Weg"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -657,7 +657,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Trottoir"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -671,7 +671,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "Verkehrsinsel"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -685,7 +685,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["any", ["==", "Art", "uebrige_befestigte"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -699,7 +699,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": ["all", ["==", "Art", "Gebaeude"]],
       "layout": {"visibility": "visible"},
       "paint": {
@@ -721,7 +721,7 @@
       "type": "fill",
       "source": "vectormap_av",
       "source-layer": "Bodenbedeckung",
-      "minzoom": 15,
+      "minzoom": 13,
       "filter": [
         "all",
         [

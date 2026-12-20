@@ -91,8 +91,14 @@ colors={
  'aeroway_polygon_fill':['match',['get','class'],'runway_grass',field,'#d3d0c7']
 }
 layers={layer['id']:layer for layer in s['layers']}
+surface_handoff=15
+av_tile_floor=13
+
 def ramp(*stops):
  return ['interpolate',['linear'],['zoom'],*stops]
+
+def surface_opacity(alpha):
+ return ['step',['zoom'],0,surface_handoff,alpha]
 
 # Generalized backings stay below detailed AV, rather than fading both
 # simultaneously. In places without detailed coverage, base water remains.
@@ -114,11 +120,10 @@ for id,l in layers.items():
  p=l.get('paint',{})
  if id in colors:p['background-color' if id=='background' else 'fill-color']=colors[id]
  if l.get('source')=='vectormap_av' and l.get('source-layer')=='Bodenbedeckung' and l['type']=='fill':
-  p['fill-opacity']=1
+  p['fill-opacity']=surface_opacity(1)
  if id in ('av_building','building') and 'fill-outline-color' in p:p['fill-outline-color']='#a28f86'
 # Generalised surfaces stop exactly where the AV Bodenbedeckung begins.
 # Shared colours and non-zero opacity prevent a flash through the handoff.
-surface_handoff=15
 coarse_surfaces=(
  'water','water_line','water_line_intermittent','water_outline',
  'landcover','landcover_casing','pattern_landcover','landuse','landuse_outline',
@@ -130,14 +135,15 @@ for id in coarse_surfaces:
  layer['maxzoom']=min(surface_handoff,layer.get('maxzoom',surface_handoff))
 for layer in layers.values():
  if layer.get('source')=='vectormap_av' and layer.get('source-layer')=='Bodenbedeckung' and layer['type']=='fill':
-  layer['minzoom']=surface_handoff
+  # Tilted terrain can use coarser AV tiles than the camera zoom.
+  layer['minzoom']=av_tile_floor
 layers['water']['paint']['fill-opacity']=1
 # A matched translucent forest tone allows the hillshade to stay visible.
 wood=['any',['in',['get','class'],['literal',['forest','wood']]],
             ['==',['get','subclass'],'loose_forest']]
 layers['landcover']['paint']['fill-opacity']=ramp(5,0,10,['case',wood,.46,.62],
   14,['case',wood,.65,1])
-layers['av_forest']['paint']['fill-opacity']=.65
+layers['av_forest']['paint']['fill-opacity']=surface_opacity(.65)
 # Fields often have no coarse polygon; ease in only their colour, not
 # another geometry layer, from a near-ground tint to the detail palette.
 layers['av_farmland']['paint']['fill-color']=ramp(15,'#ecebdf',17.8,field)
@@ -174,7 +180,7 @@ for id,opacity in [('road_casing',ramp(15,.71,16,.25,17,0)),('road_fill',ramp(16
  s['layers'].insert(s['layers'].index(original)+1,covered)
 def tex(name,classes,alpha):
  insert({'id':'stadt-material-'+name,'type':'fill','source':'vectormap_av','source-layer':'Bodenbedeckung',
-  'minzoom':15,'filter':['in','Art',*classes],
+  'minzoom':av_tile_floor,'filter':['in','Art',*classes],
   'paint':{'fill-antialias':False,'fill-pattern':'stadt:mat_'+name,
   'fill-opacity':ramp(15,0,16.15,0,17.3,alpha*.18,19,alpha*.50) if name in ('garden','meadow')
     else ramp(15,0,16,alpha*.30,18.1,alpha*.66)}},'tunnel_public_transport')
