@@ -31,6 +31,11 @@ assert.equal(layer('building').paint['fill-color'], layer('av_building').paint['
 assert.equal(layer('road_fill').paint['line-color'], layer('av_road').paint['fill-color']);
 function opacityAt(rule, zoom) {
   if (typeof rule === 'number') return rule;
+  if (rule[0] === 'step') {
+    let value = rule[2];
+    for (let i = 3; i < rule.length && zoom >= rule[i]; i += 2) value = rule[i + 1];
+    return value;
+  }
   const stops = rule.slice(3);
   if (zoom <= stops[0]) return stops[1];
   for (let i = 2; i < stops.length; i += 2) {
@@ -41,13 +46,17 @@ function opacityAt(rule, zoom) {
   return stops.at(-1);
 }
 const activeAt = (layer,zoom) => zoom >= (layer.minzoom ?? 0) && zoom < (layer.maxzoom ?? Infinity);
+// MapLibre checks the zoom used to build a tile separately from camera paint.
+const drawableFill = (layer, cameraZoom, tileZoom = cameraZoom) =>
+  activeAt(layer, cameraZoom) && activeAt(layer, tileZoom) &&
+  opacityAt(layer.paint['fill-opacity'], cameraZoom) > 0;
 const coarseWater = ['water','water_line','water_line_intermittent','water_outline'].map(layer);
 const avWaterFamily = ['av_water','av_water_tank'].map(layer);
 for (const z of [14,14.9,14.9999,15,15.0001,16,17,19,22]) {
   assert.equal(coarseWater.some(l=>activeAt(l,z)), z < 15, 'coarse water at ' + z);
-  assert.equal(avWaterFamily.every(l=>activeAt(l,z)), z >= 15, 'detailed water at ' + z);
+  assert.equal(avWaterFamily.every(l=>drawableFill(l,z)), z >= 15, 'detailed water at ' + z);
   assert.equal(water.paint['fill-opacity'], 1);
-  assert.equal(avWater.paint['fill-opacity'], water.paint['fill-opacity']);
+  assert.equal(opacityAt(avWater.paint['fill-opacity'], z), z < 15 ? 0 : water.paint['fill-opacity']);
 }
 const landShade = layer('vm-relief-shading');
 assert.deepEqual(style.layers.filter(l=>l.type==='hillshade').map(l=>l.id),[landShade.id]);
@@ -58,8 +67,8 @@ assert.equal(style.sources[landShade.source].maxzoom,17);
 assert(ids.indexOf('av_forest') < ids.indexOf(landShade.id));
 assert(ids.indexOf(landShade.id) < ids.indexOf('water'));
 
-// A layer from the coarse surface family never shares a zoom interval
-// with any detailed AV surface. Detail has no transparent start frame.
+// Coarse and detailed surfaces never paint at the same camera zoom.
+// AV geometry can still be prepared at lower tile zooms.
 const coarseLand = ['landcover','landcover_casing','landuse','landuse_outline','pattern_landcover',
   'landuse_parking','landuse_parking_outline','building','construct',
   'aeroway_polygon_fill','aeroway_polygon_casing','road_fill','road_casing'].map(layer);
@@ -74,16 +83,21 @@ for (const id of ['road_casing','road_fill']) {
 
 for (const l of coarseLand) assert(l.maxzoom <= 15, l.id);
 for (const l of avGround) {
-  assert.equal(l.minzoom,15,l.id);
-  assert.equal(l.paint['fill-opacity'],l.id==='av_forest'?.65:1,l.id);
+  assert.equal(l.minzoom,13,l.id);
+  assert.deepEqual(l.paint['fill-opacity'], ['step',['zoom'],0,15,l.id==='av_forest'?.65:1],l.id);
+  for (const tileZoom of [13,14,15]) {
+    assert(!drawableFill(l, 14.9999, tileZoom), l.id);
+    assert(drawableFill(l, 15.52, tileZoom), l.id);
+  }
+  assert(!drawableFill(l, 15.52, 12), l.id);
 }
 for (const z of [14.9999,15,15.0001,17,22]) {
-  assert.equal(avGround.every(l=>activeAt(l,z)),z>=15);
-  assert(!avGround.some(l=>activeAt(l,z)) || !coarseLand.some(l=>activeAt(l,z)));
+  assert.equal(avGround.every(l=>drawableFill(l,z)),z>=15);
+  assert(!avGround.some(l=>drawableFill(l,z)) || !coarseLand.some(l=>activeAt(l,z)));
 }
 assert.deepEqual(layer('av_farmland').paint['fill-color'].slice(3),[15,'#ecebdf',17.8,'#e7e8da']);
 const forestOpacity = layer('landcover').paint['fill-opacity'];
-assert.equal(forestOpacity.at(-1)[2],layer('av_forest').paint['fill-opacity']);
+assert.equal(forestOpacity.at(-1)[2],opacityAt(layer('av_forest').paint['fill-opacity'], 15));
 assert.equal(opacityAt(layer('stadt-lake-depth').paint['raster-opacity'], 17), 1);
 assert(!ids.includes('stadt-lake-shade'));
 assert(!style.sources['stadt-romanshorn-shade']);
@@ -97,6 +111,8 @@ for (const suffix of ['', '@2x']) {
   const atlas = JSON.parse(read(sprite + suffix + '.json'));
   assert(fs.statSync(path.join(root, sprite + suffix + '.png')).size > 1000);
   for (const layer of style.layers.filter(layer => layer.id.startsWith('stadt-material-'))) {
+    assert.equal(layer.minzoom, 13, layer.id);
+    assert.equal(opacityAt(layer.paint['fill-opacity'], 14.9999), 0, layer.id);
     const tile = atlas[layer.paint['fill-pattern'].split(':')[1]];
     assert(tile && tile.width === tile.height && (tile.width & (tile.width - 1)) === 0);
   }
